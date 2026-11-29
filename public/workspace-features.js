@@ -1,9 +1,11 @@
 import { publishedRoute } from './router.js';
+import { teamsNote } from './ui/teams-note.js';
 export function workspaceFeatures({
   state,
   db,
   e,
   dialog,
+  confirmTyped,
   modal,
   toast,
   load,
@@ -50,17 +52,41 @@ export function workspaceFeatures({
     test.title = !status.ready
       ? 'Teams sending is not set up yet.'
       : `Sends this release to you only, to check how it looks. ${used} of ${limit} tests used in the last 24 hours.`;
-    send.disabled = !status.ready || Boolean(status.last);
-    send.textContent = status.last ? 'Sent on Teams' : 'Send on Teams';
+    const last = status.last;
+    send.disabled = !status.ready || Boolean(last?.next || last?.sending);
+    send.textContent = last?.sending
+      ? 'Sending on Teams…'
+      : last?.next
+        ? 'Sent on Teams'
+        : 'Send on Teams';
     send.title = !status.ready
       ? 'Teams sending is not set up yet.'
-      : status.last
-        ? `Sent${status.last.by ? ' by ' + status.last.by.replace(/\s+/g, ' ') : ''} at ${teamsTime(status.last.at)}. It can be sent again after ${teamsTime(status.last.next)}.`
-        : `Sends this release to ${teamsAudience(status)}.`;
+      : last?.sending
+        ? 'This release is being sent on Teams right now.'
+        : last?.next
+          ? `Sent${last.by ? ' by ' + last.by.replace(/\s+/g, ' ') : ''} at ${teamsTime(last.at)}. It can be sent again after ${teamsTime(last.next)}.`
+          : `Sends this release to ${teamsAudience(status)}.`;
+    // Below the buttons: who sent it, when and to how many, kept for good.
+    const note = document.querySelector(`[data-teams-note="${group.dataset.teamsStatus}"]`);
+    if (note) {
+      note.hidden = false;
+      note.textContent = teamsNote(last, teamsTime);
+    }
+    // While it sends, the page follows along.
+    clearTimeout(group.follow);
+    if (last?.sending)
+      group.follow = setTimeout(
+        () =>
+          group.isConnected &&
+          teamsStatus(group.dataset.teamsStatus)
+            .then((next) => group.isConnected && showTeamsStatus(group, next))
+            .catch(() => {}),
+        4000,
+      );
   }
   function pageTools(p) {
     if (!state.member) return '';
-    return `<section class="related-knowledge" data-related-page="${p.id}"></section><div class="knowledge-page-tools">${canNotify(p) ? `<button class="btn text" data-hub-action="notify" data-id="${p.id}">Notify readers</button>` : ''}${canAskTeams(p) ? `<span class="teams-actions" data-teams-status="${p.id}" hidden><button class="btn text" data-hub-action="teams-test" data-id="${p.id}">Test on Teams</button><button class="btn text" data-hub-action="teams" data-id="${p.id}">Send on Teams</button></span>` : ''}${state.pages.some((d) => d.id === p.id && !d._readOnly) ? `<button class="btn text" data-hub-action="related" data-id="${p.id}">Related pages</button>` : ''}${canDelete(p) ? `<button class="btn text danger" data-hub-action="delete" data-id="${p.id}">Delete</button>` : ''}</div>`;
+    return `<section class="related-knowledge" data-related-page="${p.id}"></section><div class="knowledge-page-tools">${canNotify(p) ? `<button class="btn text" data-hub-action="notify" data-id="${p.id}">Notify readers</button>` : ''}${canAskTeams(p) ? `<span class="teams-actions" data-teams-status="${p.id}" hidden><button class="btn text" data-hub-action="teams-test" data-id="${p.id}">Test on Teams</button><button class="btn text" data-hub-action="teams" data-id="${p.id}">Send on Teams</button></span>` : ''}${state.pages.some((d) => d.id === p.id && !d._readOnly) ? `<button class="btn text" data-hub-action="related" data-id="${p.id}">Related pages</button>` : ''}${canDelete(p) ? `<button class="btn text danger" data-hub-action="delete" data-id="${p.id}">Delete</button>` : ''}</div>${canAskTeams(p) ? `<p class="teams-note" data-teams-note="${p.id}" hidden></p>` : ''}`;
   }
   async function hydrate() {
     for (const group of document.querySelectorAll('[data-teams-status]'))
@@ -209,20 +235,19 @@ export function workspaceFeatures({
         await refresh();
         return;
       }
-      dialog(
-        `<h2>Send to everyone on Teams?</h2><p>Send “${e(noticeTitle(p))}” as a one-to-one Teams chat from ${e(status.sender)} to ${e(teamsAudience(status))}.</p><p class="small">Use Test on Teams first to see it yourself. A release can be sent to everyone once a day: after it is sent, nobody can send it again for 24 hours.</p><form><p class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="btn outline" data-close>Cancel</button><button class="btn dark">Send to everyone</button></div></form>`,
+      confirmTyped(
+        'Send to everyone on Teams?',
+        `Are you sure you want to send “${noticeTitle(p)}” to ${teamsAudience(status)}? It arrives as a one-to-one Teams chat from ${status.sender}. A release can be sent to everyone once every 24 hours, so use Test on Teams first.`,
         async () => {
-          const { sent, failed = [] } = await appApi(
+          const { total = 0, sending } = await appApi(
             '/api/notifications',
             { id, action: 'teams-send' },
             { readOnly: true },
           );
           toast(
-            `Sent on Teams to ${sent.length === 1 ? sent[0] : sent.length + ' people'}.` +
-              (failed.length
-                ? ` Not delivered to ${failed.length === 1 ? failed[0] : failed.length + ' people'}.`
-                : ''),
-            failed.length > 0,
+            sending
+              ? `Sending to ${total} ${total === 1 ? 'person' : 'people'} on Teams. You can close this page.`
+              : 'Sent on Teams.',
           );
           await refresh();
         },

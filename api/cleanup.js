@@ -1,9 +1,11 @@
 import { serverClient } from '../server/supabase.js';
 import { cleanupDeletedFiles } from './content.js';
 import { isScheduledRun } from '../server/cron.js';
+import { botReady, keyReminder } from '../server/teams-bot.js';
 
 // Vercel invokes this endpoint once per day: it signs out devices unused for 30
-// days, keeps 7 days of activity, and removes files of deleted documents.
+// days, keeps 7 days of activity, removes files of deleted documents, and reminds Harsh and
+// Rahul in Teams before the Hoora Releases bot key runs out.
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET' && req.method !== 'POST')
@@ -21,7 +23,8 @@ export default async function handler(req, res) {
     } catch {
       /* Remaining files are retried on the next run. */
     }
-    return res.status(200).json({ ok: true, ...maintenance, files });
+    const reminded = botReady() ? await keyReminder(call).catch(() => 0) : 0;
+    return res.status(200).json({ ok: true, ...maintenance, files, reminded });
   } catch (error) {
     return res.status(error.status || 500).json({ error: error.message || 'Cleanup failed.' });
   }

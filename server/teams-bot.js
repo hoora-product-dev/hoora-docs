@@ -1,10 +1,13 @@
 import { createPublicKey, createVerify } from 'node:crypto';
 import { welcomeCard } from './teams.js';
 
-// The welcome message goes only to these people until it is approved for everyone; everyone
-// else who adds Hoora Releases is remembered quietly.
-const WELCOME_PREVIEW = new Set(['rahul@hoora.me']);
-export const welcomes = (email) => WELCOME_PREVIEW.has(String(email || '').toLowerCase());
+// Writing to the bot brings the welcome back at most once a week; in between it stays quiet.
+const WELCOME_AGAIN = 7 * 24 * 3600e3;
+// The bot's secret key (Teams Developer Portal, Hoora Releases bot, Client secrets) stops
+// working on this day. Renew it before then, put the new one in Vercel as TEAMS_BOT_SECRET,
+// and change this date; Hoora Releases reminds Harsh and Rahul 14 and 3 days before.
+export const BOT_KEY_EXPIRES = '2028-11-26';
+const KEY_KEEPERS = ['harsh@hoora.me', 'rahul@hoora.me'];
 
 /**
  * Hoora Releases, the Hoora Docs bot in Microsoft Teams. It checks that a request really
@@ -161,14 +164,74 @@ const removed = (activity) =>
   (activity.type === 'conversationUpdate' &&
     (activity.membersRemoved || []).some((member) => member.id === activity.recipient?.id));
 
-/** The welcome card, sent into one remembered chat. */
-export const sendWelcome = (chat) =>
-  sendToChat(chat, cardMessage(welcomeCard(chat.name), 'Welcome to Hoora Releases'));
+/**
+ * The welcome card, sent into one remembered chat; the date is noted so it is not repeated.
+ * A welcome that does not get through stays undated, and the hourly job tries it again.
+ */
+export async function sendWelcome(chat, call) {
+  await sendToChat(chat, cardMessage(welcomeCard(chat.name), 'Welcome to Hoora Releases'));
+  await call(`/rest/v1/docs_teams_chats?user_id=eq.${encodeURIComponent(chat.user_id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ welcomed_at: new Date().toISOString() }),
+  });
+}
+
+/** Welcomes everyone who has Hoora Releases but no welcome yet, up to 100 at a time. */
+export async function welcomeWaiting(call) {
+  const waiting = await call(
+    '/rest/v1/docs_teams_chats?removed_at=is.null&welcomed_at=is.null&select=*&limit=100',
+  );
+  let welcomed = 0;
+  const welcome = async (chat) => {
+    // Taken over first, so two runs never welcome the same person.
+    const row = `/rest/v1/docs_teams_chats?user_id=eq.${encodeURIComponent(chat.user_id)}`;
+    const [mine] = await call(`${row}&welcomed_at=is.null`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({ welcomed_at: new Date().toISOString() }),
+    });
+    if (!mine) return;
+    try {
+      await sendToChat(chat, cardMessage(welcomeCard(chat.name), 'Welcome to Hoora Releases'));
+      welcomed++;
+    } catch (error) {
+      console.error('Teams welcome failed:', chat.email, error.message);
+      await call(row, { method: 'PATCH', body: JSON.stringify({ welcomed_at: null }) });
+    }
+  };
+  for (let i = 0; i < waiting.length; i += 8)
+    await Promise.all(waiting.slice(i, i + 8).map((chat) => welcome(chat).catch(() => {})));
+  return welcomed;
+}
+
+/**
+ * Reminds Harsh and Rahul in Teams that the bot's secret key runs out, 14 and 3 days before.
+ * Run once a day.
+ */
+export async function keyReminder(call, today = new Date()) {
+  const days = Math.round((new Date(BOT_KEY_EXPIRES + 'T00:00:00Z') - today) / (24 * 3600e3));
+  if (days !== 14 && days !== 3) return 0;
+  const chats = await call(
+    `/rest/v1/docs_teams_chats?removed_at=is.null&email=in.(${KEY_KEEPERS.join(',')})&select=*`,
+  );
+  const date = new Date(BOT_KEY_EXPIRES).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  for (const chat of chats)
+    await sendToChat(chat, {
+      type: 'message',
+      text: `Reminder: the Hoora Releases bot key stops working on ${date} (in ${days} days). After that, no Teams messages go out. To renew (2 minutes): Teams Developer Portal → Tools → Bot management → Hoora Releases → Client secrets → Add a client secret. Then put the new value in Vercel (hoora-docs → Settings → Environment Variables → TEAMS_BOT_SECRET) and redeploy.`,
+    }).catch((error) => console.error('Teams key reminder failed:', chat.email, error.message));
+  return chats.length;
+}
 
 /**
  * Handles a verified request from Teams. When someone adds Hoora Releases, or writes to it,
- * it remembers their one-to-one chat (with their work email, from Teams); when they remove
- * it, it stops sending to them. The welcome goes to the preview list only, for now.
+ * it remembers their one-to-one chat (with their work email, from Teams) and welcomes them:
+ * once when they add it, and at most once a week when they write to it. When they remove it,
+ * it stops sending to them. What people write is never stored.
  */
 export async function handleActivity(activity, call) {
   const tenant = activity.channelData?.tenant?.id || activity.conversation?.tenantId;
@@ -188,7 +251,8 @@ export async function handleActivity(activity, call) {
   const message = activity.type === 'message';
   if (!added(activity) && !message) return 'ignored';
   const serviceUrl = serviceAddress(activity.serviceUrl);
-  const [before] = await call(`/rest/v1/docs_teams_chats?${filter}&select=removed_at`);
+  const [before] = await call(`/rest/v1/docs_teams_chats?${filter}&select=removed_at,welcomed_at`);
+  const fresh = !before || Boolean(before.removed_at);
   const member = await connector(
     `${serviceUrl}v3/conversations/${encodeURIComponent(activity.conversation.id)}/members/${encodeURIComponent(activity.from.id)}`,
   );
@@ -200,7 +264,8 @@ export async function handleActivity(activity, call) {
     conversation_id: activity.conversation.id,
     service_url: serviceUrl,
     tenant_id: tenant,
-    installed_at: now,
+    // The install date sets a person's place in a send; writing to the bot keeps it.
+    ...(fresh ? { installed_at: now } : {}),
     removed_at: null,
     updated_at: now,
   };
@@ -209,9 +274,13 @@ export async function handleActivity(activity, call) {
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
     body: JSON.stringify(chat),
   });
-  // Teams sends two events when the bot is added; the welcome goes out once, and again
-  // whenever someone on the preview list writes to the bot.
-  if (welcomes(chat.email) && (message || !before || before.removed_at)) await sendWelcome(chat);
+  // Teams sends two events when the bot is added: the welcome goes out once. Writing to the
+  // bot brings it back when the last one is more than a week old.
+  const lastWelcome = fresh ? 0 : new Date(before.welcomed_at || 0).getTime();
+  // Only the first install event welcomes (the second can arrive while the first is still
+  // sending); a welcome that failed is retried by the hourly job.
+  const due = message ? Date.now() - lastWelcome > WELCOME_AGAIN : fresh;
+  if (due) await sendWelcome(chat, call);
   return message ? 'remembered' : 'added';
 }
 

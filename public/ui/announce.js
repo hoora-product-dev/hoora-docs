@@ -3,7 +3,9 @@
  * copies it for pasting into a new Outlook message. Hoora Docs never sends the email itself.
  * Below it, the same release as a Teams message, sent from here as a one-to-one chat.
  */
-export function announceFeature({ e, icon, appApi, toast, busy, confirm, releases }) {
+import { teamsNote } from './teams-note.js';
+
+export function announceFeature({ e, icon, appApi, toast, busy, confirmTyped, releases }) {
   const previews = new Map();
   let current = null;
 
@@ -61,14 +63,17 @@ export function announceFeature({ e, icon, appApi, toast, busy, confirm, release
   function teamsSection(teams) {
     if (!teams) return '';
     const { used = 0, limit = 10 } = teams.tests || {};
+    const last = teams.last;
     const hint = !teams.ready
       ? 'Teams sending is not set up yet.'
-      : teams.last
-        ? `Sent to everyone${teams.last.by ? ' by <strong>' + e(teams.last.by.replace(/\s+/g, ' ')) + '</strong>' : ''} at ${e(time(teams.last.at))}. It can be sent again after ${e(time(teams.last.next))}.`
-        : `Test sends it to you only (${used} of ${limit} used in the last 24 hours). Send to everyone reaches ${e(audience(teams))}, once a day.`;
+      : last?.sending
+        ? 'Being sent to everyone right now.'
+        : last?.next
+          ? `Sent to everyone${last.by ? ' by <strong>' + e(last.by.replace(/\s+/g, ' ')) + '</strong>' : ''} at ${e(time(last.at))}. It can be sent again after ${e(time(last.next))}.`
+          : `Test sends it to you only (${used} of ${limit} used in the last 24 hours). Send to everyone reaches ${e(audience(teams))}, once a day.`;
     const canTest = teams.ready && used < limit;
-    const canSend = teams.ready && !teams.last;
-    return `<section class="announce-teams" aria-labelledby="announce-teams-title"><div class="announce-section-head"><h2 id="announce-teams-title">Teams message</h2><p>Arrives as a one-to-one chat from <strong>${e(teams.sender)}</strong>.</p></div><iframe class="announce-preview announce-teams-preview" title="Teams message preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe><div class="announce-send"><p class="announce-hint">${hint}</p><div class="announce-actions"><button type="button" class="btn outline" data-action="announce-teams-test" ${canTest ? '' : 'disabled'}>Test on Teams</button><button type="button" class="btn primary" data-action="announce-teams-send" ${canSend ? '' : 'disabled'}>${icon('chat')}Send to everyone</button></div></div></section>`;
+    const canSend = teams.ready && !last?.next && !last?.sending;
+    return `<section class="announce-teams" aria-labelledby="announce-teams-title"><div class="announce-section-head"><h2 id="announce-teams-title">Teams message</h2><p>Arrives as a one-to-one chat from <strong>${e(teams.sender)}</strong>.</p></div><iframe class="announce-preview announce-teams-preview" title="Teams message preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe><div class="announce-send"><p class="announce-hint">${hint}</p><div class="announce-actions"><button type="button" class="btn outline" data-action="announce-teams-test" ${canTest ? '' : 'disabled'}>Test on Teams</button><button type="button" class="btn primary" data-action="announce-teams-send" ${canSend ? '' : 'disabled'}>${icon('chat')}Send to everyone</button></div></div><p class="teams-note">${e(teamsNote(last, time))}</p></section>`;
   }
 
   // A preview frame is as tall as its content, also when the content reflows later (images
@@ -153,20 +158,19 @@ export function announceFeature({ e, icon, appApi, toast, busy, confirm, release
   function sendTeams() {
     const { teams, subject } = current.email;
     const release = subject.replace(/ is now live$/, '');
-    confirm(
+    confirmTyped(
       'Send to everyone on Teams?',
-      `${release} goes to ${audience(teams)} as a one-to-one Teams chat from ${teams.sender}. A release can be sent to everyone once a day.`,
+      `Are you sure you want to send ${release} to ${audience(teams)}? It arrives as a one-to-one Teams chat from ${teams.sender}. A release can be sent to everyone once every 24 hours.`,
       async () => {
-        const { sent, failed = [] } = await appApi(
+        const { total = 0, sending } = await appApi(
           '/api/notifications',
           { id: current.id, action: 'teams-send' },
           { readOnly: true },
         );
-        const count = (list) => (list.length === 1 ? list[0] : list.length + ' people');
         toast(
-          `Sent on Teams to ${count(sent)}.` +
-            (failed.length ? ` Not delivered to ${count(failed)}.` : ''),
-          failed.length > 0,
+          sending
+            ? `Sending to ${total} ${total === 1 ? 'person' : 'people'} on Teams. You can close this page.`
+            : 'Sent on Teams.',
         );
         // Sent: the button stays off for this release for 24 hours.
         previews.delete(current.id);
@@ -174,7 +178,9 @@ export function announceFeature({ e, icon, appApi, toast, busy, confirm, release
         if (button) button.disabled = true;
         const hint = document.querySelector('.announce-send .announce-hint');
         if (hint)
-          hint.textContent = 'Sent to everyone just now. It can be sent again after 24 hours.';
+          hint.textContent = sending
+            ? 'Being sent to everyone now. The release page shows how far it got.'
+            : 'Sent to everyone just now. It can be sent again after 24 hours.';
       },
     );
   }

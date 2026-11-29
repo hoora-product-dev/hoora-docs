@@ -327,6 +327,7 @@ const features = workspaceFeatures({
   db: (...args) => db(...args),
   e,
   dialog,
+  confirmTyped: (...args) => confirmTyped(...args),
   modal,
   toast,
   load,
@@ -703,7 +704,7 @@ const announce = announceFeature({
   appApi: (...args) => appApi(...args),
   toast: (...args) => toast(...args),
   busy: (...args) => busy(...args),
-  confirm: (...args) => confirmAction(...args),
+  confirmTyped: (...args) => confirmTyped(...args),
   releases: () => releaseRecords(true),
 });
 const maker = makerFeature({
@@ -1378,6 +1379,23 @@ function dialog(html, callback) {
       b.disabled = false;
     }
   });
+}
+// Sending to everyone asks for CONFIRM, typed by hand in capitals: pasting and dropping text
+// are turned off, and anything else is refused.
+function confirmTyped(title, description, action, label = 'Send to everyone') {
+  dialog(
+    `<h2>${e(title)}</h2><p>${e(description)}</p><form><div class="field"><label for="typed-confirm">Type <strong>CONFIRM</strong> to send</label><input id="typed-confirm" name="confirm" autocomplete="off" spellcheck="false" required></div><p class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="btn outline" data-close>Cancel</button><button class="btn dark" type="submit">${e(label)}</button></div></form>`,
+    async (data) => {
+      if (data.get('confirm') !== 'CONFIRM') throw new Error('Type CONFIRM exactly to send.');
+      await action();
+    },
+  );
+  const input = modal.querySelector('#typed-confirm');
+  for (const type of ['paste', 'drop'])
+    input.addEventListener(type, (ev) => {
+      ev.preventDefault();
+      modal.querySelector('.error').textContent = 'Type CONFIRM by hand. Pasting is turned off.';
+    });
 }
 async function confirmAction(title, description, action) {
   dialog(

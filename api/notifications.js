@@ -9,7 +9,14 @@ import {
   SENDER,
   FLOW_RECIPIENT,
 } from '../server/teams.js';
-import { botReady, cardMessage, sendToChat, teamsEndpoint } from '../server/teams-bot.js';
+import { waitUntil } from '@vercel/functions';
+import {
+  botReady,
+  cardMessage,
+  sendToChat,
+  teamsEndpoint,
+  welcomeWaiting,
+} from '../server/teams-bot.js';
 
 export const maxDuration = 60;
 
@@ -81,35 +88,175 @@ async function releaseWriters(call, page) {
   ].filter((writer) => writer.name);
 }
 
-// Everyone who has Hoora Releases in Teams: their one-to-one chats with the bot.
-const activeChats = (call) =>
-  call('/rest/v1/docs_teams_chats?removed_at=is.null&select=email,conversation_id,service_url');
+const SITE = 'https://release.hoora.in';
+const HOUR = 3600e3;
+const sendRow = (id) => `/rest/v1/docs_teams_sends?page_id=eq.${id}`;
+const patch = (call, path, body, headers) =>
+  call(path, { method: 'PATCH', headers, body: JSON.stringify(body) });
 
-// Sends the card from Hoora Releases into each chat, eight at a time. Teams may ask to slow
-// down; each message is then tried once more.
-async function sendFromBot(chats, card, summary) {
-  const sent = [],
-    failed = [];
-  const deliver = (chat) =>
-    sendToChat(chat, cardMessage(card, summary)).catch(async (error) => {
-      if (error.status !== 429) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-      return sendToChat(chat, cardMessage(card, summary));
-    });
-  for (let i = 0; i < chats.length; i += 8)
-    await Promise.all(
-      chats.slice(i, i + 8).map((chat) =>
-        deliver(chat).then(
-          () => sent.push(chat.email),
-          (error) => {
-            console.error('Teams send failed:', chat.email, error.message);
-            failed.push(chat.email);
-          },
+// Everyone who has Hoora Releases in Teams, always in the same order, so a send that is cut
+// off carries on where it stopped. since: only the people who had it when the send started.
+const activeChats = (call, since) =>
+  call(
+    `/rest/v1/docs_teams_chats?removed_at=is.null${since ? `&installed_at=lte.${encodeURIComponent(since)}` : ''}&select=user_id,email,conversation_id,service_url&order=user_id.asc`,
+  );
+
+// One message from Hoora Releases. Teams may ask to slow down; it is then tried once more.
+const deliver = (chat, card, summary) =>
+  sendToChat(chat, cardMessage(card, summary)).catch(async (error) => {
+    if (error.status !== 429) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    return sendToChat(chat, cardMessage(card, summary));
+  });
+
+// Sends to each chat, eight at a time. after(count, missed) runs after every group of eight,
+// with the people it could not reach. Returns everyone it could not reach.
+async function deliverAll(chats, card, summary, after = async () => {}) {
+  const failed = [];
+  for (let i = 0; i < chats.length; i += 8) {
+    const group = chats.slice(i, i + 8);
+    const missed = (
+      await Promise.all(
+        group.map((chat) =>
+          deliver(chat, card, summary).then(
+            () => null,
+            (error) => {
+              console.error('Teams send failed:', chat.email, error.message);
+              return chat.user_id;
+            },
+          ),
         ),
-      ),
+      )
+    ).filter(Boolean);
+    failed.push(...missed);
+    await after(group.length, missed);
+  }
+  return failed;
+}
+
+// Work that carries on after the reply, so the sender can close the page. Tests wait for it.
+let running = Promise.resolve();
+export const teamsBackground = () => running;
+function inBackground(task) {
+  const work = task().catch((error) => console.error('Teams background:', error.message));
+  running = running.then(() => work);
+  waitUntil(work);
+}
+
+// A release as the email and the Teams card, the same wherever it is sent from.
+async function releaseMessage(call, page, origin = SITE) {
+  // Short written highlights, cached per published version of the release.
+  const highlights = await releaseHighlights(
+    `${page.id}:${page.updated_at || page.published_at || ''}`,
+    highlightSections(page),
+  );
+  return {
+    email: announcement(page, origin, highlights),
+    card: teamsCard(page, highlights, releaseSigners(page, await releaseWriters(call, page))),
+  };
+}
+
+/**
+ * Sends a claimed release to everyone, from where it stopped, saving how far it got after
+ * every eight people. The people it could not reach get one more try an hour later.
+ */
+async function runSend(call, page) {
+  const { email, card } = await releaseMessage(call, page);
+  const [row] = await call(sendRow(page.id) + '&select=started_at,progress,delivered,failed_ids');
+  const chats = await activeChats(call, row.started_at);
+  let done = row.progress || 0,
+    delivered = row.delivered || 0;
+  const failedIds = [...(row.failed_ids || [])];
+  await deliverAll(chats.slice(done), card, email.subject, async (count, missed) => {
+    done += count;
+    delivered += count - missed.length;
+    failedIds.push(...missed);
+    await patch(call, sendRow(page.id), {
+      progress: done,
+      delivered,
+      failed: failedIds.length,
+      failed_ids: failedIds.length ? failedIds : null,
+      sending_since: new Date().toISOString(),
+    });
+  });
+  if (!delivered) {
+    // Nothing reached Teams: the release can be sent again straight away.
+    await patch(call, sendRow(page.id), {
+      sending_since: null,
+      started_at: null,
+      progress: null,
+      total: null,
+      delivered: null,
+      failed: null,
+      failed_ids: null,
+    });
+    throw new Error('Teams did not accept the message.');
+  }
+  const now = Date.now();
+  await patch(call, sendRow(page.id), {
+    sent_at: new Date(now).toISOString(),
+    sending_since: null,
+    progress: null,
+    total: done,
+    delivered,
+    failed: failedIds.length,
+    failed_ids: failedIds.length ? failedIds : null,
+    retry_at: failedIds.length ? new Date(now + HOUR).toISOString() : null,
+  });
+}
+
+const releaseById = async (call, id) =>
+  (await call(`/rest/v1/docs_published?id=eq.${id}&select=*`))[0];
+
+/**
+ * Teams work that is due, run every hour: a send that was cut off carries on, the people a send
+ * could not reach get their one retry, and welcomes that did not get through are sent. Each
+ * piece is taken over in the database first, so two runs never do the same work.
+ */
+export async function teamsDue(call) {
+  const done = { resumed: 0, retried: 0, welcomed: 0 };
+  const stale = new Date(Date.now() - 5 * 60e3).toISOString();
+  for (const { page_id } of await call(
+    `/rest/v1/docs_teams_sends?progress=not.is.null&sending_since=lt.${stale}&select=page_id`,
+  )) {
+    const [mine] = await patch(
+      call,
+      `${sendRow(page_id)}&progress=not.is.null&sending_since=lt.${stale}`,
+      { sending_since: new Date().toISOString() },
+      { Prefer: 'return=representation' },
     );
-  if (!sent.length) throw new Error('Teams did not accept the message.');
-  return { sent, failed };
+    const page = mine && (await releaseById(call, page_id));
+    if (!page) continue;
+    await runSend(call, page).catch((error) => console.error('Teams resume:', error.message));
+    done.resumed++;
+  }
+  const now = new Date().toISOString();
+  for (const { page_id } of await call(
+    `/rest/v1/docs_teams_sends?retry_at=lte.${now}&select=page_id`,
+  )) {
+    const [mine] = await patch(
+      call,
+      `${sendRow(page_id)}&retry_at=lte.${now}`,
+      { retry_at: null },
+      { Prefer: 'return=representation' },
+    );
+    const page = mine?.failed_ids?.length && (await releaseById(call, page_id));
+    if (!page) continue;
+    const chats = (await activeChats(call)).filter((chat) =>
+      mine.failed_ids.includes(chat.user_id),
+    );
+    const { email, card } = await releaseMessage(call, page);
+    const reached = chats.length - (await deliverAll(chats, card, email.subject)).length;
+    // One retry only: whoever it still misses gets the next release.
+    await patch(call, sendRow(page_id), {
+      delivered: (mine.delivered || 0) + reached,
+      failed: mine.failed_ids.length - reached,
+      failed_ids: null,
+    });
+    done.retried += reached;
+  }
+  done.welcomed = await welcomeWaiting(call);
+  return done;
 }
 
 // The test flow: posts the card as the Workflows bot, to Rahul only.
@@ -124,17 +271,25 @@ async function sendFromFlow(card) {
   return { sent: [FLOW_RECIPIENT], failed: [] };
 }
 
-// The last successful send of a release to everyone, while it still blocks another one.
-// If it cannot be read, the button still shows; the send itself is always checked.
+// The release's send to everyone, kept for good: who sent it, when, how many it reached, and
+// a send still running. next: while it blocks another send (24 hours). If it cannot be read,
+// the button still shows; the send itself is always checked.
 async function lastTeamsSend(call, id) {
   const [row] = await call(
-    `/rest/v1/docs_teams_sends?page_id=eq.${id}&select=sent_at,sent_by_name`,
+    `${sendRow(id)}&select=sent_at,sent_by_name,total,progress,delivered,failed`,
   ).catch(() => []);
-  if (!row?.sent_at) return null;
-  const next = new Date(new Date(row.sent_at).getTime() + DAY);
-  return next > new Date()
-    ? { at: row.sent_at, by: row.sent_by_name, next: next.toISOString() }
-    : null;
+  const sending = row && row.progress !== null && row.progress !== undefined;
+  if (!row?.sent_at && !sending) return null;
+  const next = row.sent_at && new Date(new Date(row.sent_at).getTime() + DAY);
+  return {
+    at: row.sent_at,
+    by: row.sent_by_name,
+    next: next && next > new Date() ? next.toISOString() : null,
+    total: row.total,
+    delivered: row.delivered,
+    failed: row.failed,
+    sending: sending ? { done: row.progress, total: row.total } : null,
+  };
 }
 
 // What the Teams buttons need: where messages go, and what is still allowed.
@@ -191,6 +346,15 @@ const testCard = (card) => ({
 export default async function handler(req, res) {
   // Teams calling the Hoora Releases bot (/api/teams, routed here by vercel.json).
   if (req.query?.source === 'teams') return teamsEndpoint(req, res, serverClient);
+  // The hourly job (Supabase cron): finishes Teams work that is already due. It takes no input
+  // and only does what is due, once, so it needs no sign-in.
+  if (req.query?.source === 'teams-due') {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+    if (!botReady()) return res.status(200).json({ ok: true, skipped: true });
+    inBackground(() => teamsDue(serverClient()));
+    return res.status(202).json({ ok: true });
+  }
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   try {
@@ -217,17 +381,7 @@ export default async function handler(req, res) {
     const origin = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)
       ? 'http://' + host
       : 'https://release.hoora.in';
-    // Short written highlights, cached per published version of the release.
-    const highlights = await releaseHighlights(
-      `${page.id}:${page.updated_at || page.published_at || ''}`,
-      highlightSections(page),
-    );
-    const email = announcement(page, origin, highlights);
-    const card = teamsCard(
-      page,
-      highlights,
-      releaseSigners(page, await releaseWriters(call, page)),
-    );
+    const { email, card } = await releaseMessage(call, page, origin);
     const mode = teamsMode();
     if ((b.action === 'teams-test' || b.action === 'teams-send') && !mode)
       throw new Error('Teams sending is not set up yet.');
@@ -250,11 +404,11 @@ export default async function handler(req, res) {
           `You have used your ${TEST_LIMIT} test messages for today. You can test again after ${when(claim?.next_at)}.`,
         );
       try {
-        const result =
-          mode === 'bot'
-            ? await sendFromBot(chats, testCard(card), `Test: ${email.subject}`)
-            : await sendFromFlow(testCard(card));
-        return res.status(200).json({ ...result, used: claim.used, limit: TEST_LIMIT });
+        if (mode === 'bot') {
+          const missed = await deliverAll(chats, testCard(card), `Test: ${email.subject}`);
+          if (missed.length) throw new Error('Teams did not accept the message.');
+        } else await sendFromFlow(testCard(card));
+        return res.status(200).json({ sent: 1, used: claim.used, limit: TEST_LIMIT });
       } catch (error) {
         // A test that did not reach Teams does not count.
         await call(`/rest/v1/docs_teams_tests?id=eq.${claim.id}`, { method: 'DELETE' }).catch(
@@ -280,26 +434,39 @@ export default async function handler(req, res) {
             ? 'This release is being sent on Teams right now.'
             : `Already sent on Teams${claim?.sent_by_name ? ' by ' + claim.sent_by_name.replace(/\s+/g, ' ') : ''} at ${when(claim?.sent_at)}. It can be sent again after ${when(claim?.next_at)}.`,
         );
-      const sendings = `/rest/v1/docs_teams_sends?page_id=eq.${page.id}`;
-      try {
-        const result =
-          mode === 'bot' ? await sendFromBot(chats, card, email.subject) : await sendFromFlow(card);
-        await call(sendings, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            sent_at: new Date().toISOString(),
-            sent_by: member.id,
-            sent_by_name: member.name || member.email || null,
-            sending_since: null,
-          }),
+      const now = new Date().toISOString();
+      const by = { sent_by: member.id, sent_by_name: member.name || member.email || null };
+      if (mode === 'bot') {
+        // Who it goes to is fixed now; the server sends in the background, so the sender can
+        // close the page. The page shows how far it got.
+        await patch(call, sendRow(page.id), {
+          ...by,
+          started_at: now,
+          total: chats.length,
+          progress: 0,
+          delivered: 0,
+          failed: 0,
+          failed_ids: null,
+          retry_at: null,
+          sending_since: now,
         });
-        return res.status(200).json(result);
+        inBackground(() => runSend(call, page));
+        return res.status(202).json({ sending: true, total: chats.length });
+      }
+      try {
+        await sendFromFlow(card);
+        await patch(call, sendRow(page.id), {
+          ...by,
+          sent_at: now,
+          sending_since: null,
+          total: 1,
+          delivered: 1,
+          failed: 0,
+        });
+        return res.status(200).json({ sending: false, total: 1, delivered: 1 });
       } catch (error) {
         // Nothing reached Teams: release the claim, so it can be tried again.
-        await call(sendings, {
-          method: 'PATCH',
-          body: JSON.stringify({ sending_since: null }),
-        }).catch(() => {});
+        await patch(call, sendRow(page.id), { sending_since: null }).catch(() => {});
         throw error;
       }
     }

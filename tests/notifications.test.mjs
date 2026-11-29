@@ -430,7 +430,7 @@ test('On a local copy, Test and Send post the card through the test flow, to Rah
 
     const res = await announce('teams-send');
     assert.equal(res.code, 200);
-    assert.deepEqual(res.data.sent, ['rahul@hoora.me']);
+    assert.deepEqual(res.data, { sending: false, total: 1, delivered: 1 });
     assert.equal(sent.length, 1);
     assert.equal(sent[0].url, hook);
     assert.equal(sent[0].body.type, 'message');
@@ -440,7 +440,7 @@ test('On a local copy, Test and Send post the card through the test flow, to Rah
     // A test says so at the top of the card.
     const test = await announce('teams-test');
     assert.equal(test.code, 200);
-    assert.deepEqual(test.data, { sent: ['rahul@hoora.me'], failed: [], used: 1, limit: 10 });
+    assert.deepEqual(test.data, { sent: 1, used: 1, limit: 10 });
     assert.equal(sent.length, 2);
     assert.equal(
       sent[1].body.attachments[0].content.body[0].text,

@@ -26,11 +26,11 @@ function feature({ ready = true } = {}) {
     icon: (name) => `<svg data-icon="${name}"></svg>`,
     appApi: async (path, body) => {
       calls.push(body);
-      if (body.action === 'teams-send') return { sent: ['a@hoora.me', 'b@hoora.me'], failed: [] };
+      if (body.action === 'teams-send') return { sending: true, total: 296 };
       if (body.action === 'teams-test') return { sent: ['rahul@hoora.me'], used: 3, limit: 10 };
       return { ...email, teams: { ...email.teams, ready } };
     },
-    confirm: (title, description, action) => confirms.push({ title, description, action }),
+    confirmTyped: (title, description, action) => confirms.push({ title, description, action }),
     toast: (message) => toasts.push(message),
     busy: (_button, work) => work(),
     releases: () => [
@@ -106,14 +106,19 @@ test('Teams message: a preview, Test on Teams to yourself, then Send to everyone
   assert.deepEqual(calls.at(-1), { id: 'release', action: 'teams-test' });
   assert.ok(toasts.at(-1).includes('Test sent to you on Teams (3 of 10'));
 
-  // Sending to everyone asks first.
+  // Sending to everyone asks first, and CONFIRM must be typed (the dialog checks it).
+  assert.ok(html.includes('Not sent on Teams yet.'));
   assert.equal(await announce.action('announce-teams-send'), true);
   assert.equal(calls.filter((body) => body.action === 'teams-send').length, 0, 'Nothing sent yet');
   assert.equal(confirms.length, 1);
-  assert.ok(confirms[0].description.includes('Customer App v5.13.0 goes to everyone at Hoora'));
+  assert.ok(
+    confirms[0].description.includes(
+      'Are you sure you want to send Customer App v5.13.0 to everyone at Hoora',
+    ),
+  );
   await confirms[0].action();
   assert.deepEqual(calls.at(-1), { id: 'release', action: 'teams-send' });
-  assert.ok(toasts.at(-1).includes('Sent on Teams to 2 people.'));
+  assert.ok(toasts.at(-1).includes('Sending to 296 people on Teams. You can close this page.'));
   assert.equal(document.querySelector('[data-action="announce-teams-send"]').disabled, true);
   document.body.innerHTML = '';
 });

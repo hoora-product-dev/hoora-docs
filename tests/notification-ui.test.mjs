@@ -90,12 +90,14 @@ test('Test on Teams and Send on Teams sit beside Notify readers, for people allo
       access: { levels: { page: () => level } },
       db: async () => [],
       dialog: (html, callback) => dialogs.push({ html, callback }),
+      confirmTyped: (title, description, callback) =>
+        dialogs.push({ html: `${title} ${description}`, callback }),
       toast: (message, error) => toasts.push({ message, error }),
       appApi: async (path, body) => {
         calls.push(body);
         if (body.action === 'teams-status') return status;
         if (body.action === 'teams-test') return { sent: ['rahul@hoora.me'], used: 10, limit: 10 };
-        return { sent: Array.from({ length: 296 }, (_, i) => `p${i}@hoora.me`), failed: [] };
+        return { sending: true, total: 296 };
       },
     });
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -110,6 +112,8 @@ test('Test on Teams and Send on Teams sit beside Notify readers, for people allo
   const features = make();
   document.body.innerHTML = features.pageTools(release);
   const group = document.querySelector('[data-teams-status]');
+  const note = document.querySelector('[data-teams-note]');
+  assert.equal(note.hidden, true);
   assert.equal(group.hidden, true, 'Hidden until the server says yes');
   assert.equal(group.previousElementSibling.dataset.hubAction, 'notify');
   await features.hydrate();
@@ -120,6 +124,8 @@ test('Test on Teams and Send on Teams sit beside Notify readers, for people allo
   assert.equal(send.textContent, 'Send on Teams');
   assert.match(test.title, /to you only.*9 of 10 tests used/);
   assert.ok(send.title.includes('everyone at Hoora who has Hoora Releases in Teams (296 people)'));
+  assert.equal(note.hidden, false);
+  assert.equal(note.textContent, 'Not sent on Teams yet.');
 
   // A test goes straight to yourself; the 10th test uses up the day.
   status = { ...status, tests: { used: 10, limit: 10 } };
@@ -134,15 +140,28 @@ test('Test on Teams and Send on Teams sit beside Notify readers, for people allo
   assert.equal(dialogs.length, 1);
   assert.ok(dialogs[0].html.includes('Send to everyone on Teams?'));
   assert.match(dialogs[0].html, /296 people/);
-  assert.match(dialogs[0].html, /once a day/);
+  assert.match(dialogs[0].html, /Are you sure you want to send/);
+  assert.match(dialogs[0].html, /once every 24 hours/);
   assert.ok(!calls.some((body) => body.action === 'teams-send'), 'Nothing sent yet');
   status = {
     ...status,
-    last: { at: '2026-11-27T10:00:00Z', by: 'Rahul  Tripathi', next: '2026-11-28T10:00:00Z' },
+    last: {
+      at: '2026-11-27T10:00:00Z',
+      by: 'Rahul  Tripathi',
+      next: '2026-11-28T10:00:00Z',
+      delivered: 294,
+      failed: 2,
+    },
   };
   await dialogs[0].callback();
   assert.ok(calls.some((body) => body.action === 'teams-send'));
-  assert.ok(toasts.at(-1).message.includes('Sent on Teams to 296 people.'));
+  assert.ok(
+    toasts.at(-1).message.includes('Sending to 296 people on Teams. You can close this page.'),
+  );
+  assert.match(
+    note.textContent,
+    /^Sent on Teams by Rahul Tripathi · .+ · 294 people received · 2 not delivered$/,
+  );
 
   // Once sent to everyone, Send on Teams is off for 24 hours, for everyone.
   assert.equal(send.disabled, true);

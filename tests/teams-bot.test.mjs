@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createSign } from 'node:crypto';
-import notifications from '../api/notifications.js';
-import { resetTeamsBot, serviceAddress } from '../server/teams-bot.js';
+import notifications, { teamsBackground } from '../api/notifications.js';
+import { keyReminder, resetTeamsBot, serviceAddress } from '../server/teams-bot.js';
 
 const BOT = '11111111-2222-3333-4444-555555555555';
 const TENANT = 'e990c26c-1489-4803-b7f2-dc1cf4cac0bf';
@@ -52,7 +52,9 @@ function world({
   allowed = true,
   teamsDown = false,
   email = 'Rahul@hoora.me',
+  sendRow = {},
 } = {}) {
+  const row = { ...sendRow };
   process.env.SUPABASE_URL = 'https://test.supabase.co';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'server';
   process.env.TEAMS_BOT_ID = BOT;
@@ -142,16 +144,30 @@ function world({
     }
     if (url.includes('/docs_teams_sends')) {
       if (options.method === 'PATCH') {
-        log.sends.push(JSON.parse(options.body));
-        return new Response(null, { status: 204 });
+        const body = JSON.parse(options.body);
+        log.sends.push(body);
+        Object.assign(row, body);
+        return String(options.headers?.Prefer).includes('representation')
+          ? json([{ ...row }])
+          : new Response(null, { status: 204 });
       }
-      return json([]);
+      const running = row.progress !== null && row.progress !== undefined;
+      const asked = url.includes('progress=not.is.null')
+        ? running
+        : url.includes('retry_at=lte')
+          ? Boolean(row.retry_at)
+          : Object.keys(row).length > 0;
+      return json(asked ? [{ page_id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', ...row }] : []);
     }
     if (url.includes('/docs_teams_chats')) {
       if (options.method === 'POST' || options.method === 'PATCH') {
         log.writes.push({ url, method: options.method, body: JSON.parse(options.body) });
-        return new Response('', { status: 201 });
+        return String(options.headers?.Prefer).includes('representation')
+          ? json([{}])
+          : new Response('', { status: 201 });
       }
+      if (url.includes('welcomed_at=is.null'))
+        return json(chats.filter((chat) => !chat.welcomed_at));
       return json(chats);
     }
     throw new Error('Unexpected request ' + url);
@@ -188,8 +204,10 @@ test('Adding Hoora Releases remembers the chat with the work email and welcomes 
     const res = await fromTeams(install());
     assert.equal(res.code, 200);
     assert.equal(res.data.result, 'added');
-    assert.equal(log.writes.length, 1);
+    assert.equal(log.writes.length, 2, 'Remembered, then the welcome is dated');
     assert.match(log.writes[0].url, /docs_teams_chats\?on_conflict=user_id$/);
+    assert.equal(log.writes[1].method, 'PATCH');
+    assert.ok(log.writes[1].body.welcomed_at);
     assert.deepEqual(
       {
         ...log.writes[0].body,
@@ -305,11 +323,32 @@ async function send(action = 'teams-send') {
     },
     res,
   );
+  await teamsBackground();
   return res;
 }
+// The hourly job, called by Supabase cron.
+async function due() {
+  const res = response();
+  await notifications({ method: 'POST', query: { source: 'teams-due' }, headers: {} }, res);
+  await teamsBackground();
+  return res;
+}
+const WELCOMED = '2026-11-29T00:00:00Z';
 const bothChats = [
-  { email: 'rahul@hoora.me', conversation_id: 'a:chat-rahul', service_url: SERVICE },
-  { email: 'deep@hoora.me', conversation_id: 'a:chat-deep', service_url: SERVICE },
+  {
+    user_id: 'u1',
+    email: 'rahul@hoora.me',
+    conversation_id: 'a:chat-rahul',
+    service_url: SERVICE,
+    welcomed_at: WELCOMED,
+  },
+  {
+    user_id: 'u2',
+    email: 'deep@hoora.me',
+    conversation_id: 'a:chat-deep',
+    service_url: SERVICE,
+    welcomed_at: WELCOMED,
+  },
 ];
 
 test('Send on Teams goes from Hoora Releases to everyone who has it', async () => {
@@ -317,8 +356,24 @@ test('Send on Teams goes from Hoora Releases to everyone who has it', async () =
   try {
     const log = world({ chats: bothChats });
     const res = await send();
-    assert.equal(res.code, 200);
-    assert.deepEqual(res.data, { sent: ['rahul@hoora.me', 'deep@hoora.me'], failed: [] });
+    // The server answers at once and sends in the background, so the page can be closed.
+    assert.equal(res.code, 202);
+    assert.deepEqual(res.data, { sending: true, total: 2 });
+    const last = log.sends.at(-1);
+    assert.ok(last.sent_at);
+    assert.deepEqual(
+      { ...last, sent_at: undefined },
+      {
+        sent_at: undefined,
+        sending_since: null,
+        progress: null,
+        total: 2,
+        delivered: 2,
+        failed: 0,
+        failed_ids: null,
+        retry_at: null,
+      },
+    );
     assert.deepEqual(
       log.messages.map((message) => message.url),
       [
@@ -358,7 +413,7 @@ test('Test on Teams sends the card to yourself only, marked as a test, 10 a day'
     const log = world({ chats: bothChats, testClaim: { ok: true, id: 't7', used: 4 } });
     const res = await send('teams-test');
     assert.equal(res.code, 200);
-    assert.deepEqual(res.data, { sent: ['rahul@hoora.me'], failed: [], used: 4, limit: 10 });
+    assert.deepEqual(res.data, { sent: 1, used: 4, limit: 10 });
     assert.deepEqual(log.tests, [
       { member: 'member', target: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' },
     ]);
@@ -405,7 +460,7 @@ test('Product Team managers can send; other members cannot and do not see the bu
   const original = fetch;
   try {
     const manager = world({ chats: bothChats, role: 'viewer', allowed: true });
-    assert.equal((await send()).code, 200);
+    assert.equal((await send()).code, 202);
     assert.equal(manager.messages.length, 2);
 
     const other = world({ chats: bothChats, role: 'publisher', allowed: false });
@@ -441,7 +496,7 @@ test('The card is signed by the release publisher and writers, found in Hoora Do
   const original = fetch;
   try {
     const log = world({
-      chats: [{ email: 'rahul@hoora.me', conversation_id: 'a:chat-rahul', service_url: SERVICE }],
+      chats: [bothChats[0]],
       release: {
         published_by: 'p1',
         published_by_name: 'Tom Sharma',
@@ -460,7 +515,7 @@ test('The card is signed by the release publisher and writers, found in Hoora Do
       ],
     });
     const res = await send();
-    assert.equal(res.code, 200);
+    assert.equal(res.code, 202);
     const card = log.messages[0].body.attachments[0].content;
     assert.equal(
       card.body.at(-1).text,
@@ -482,21 +537,22 @@ test('The card is signed by the release publisher and writers, found in Hoora Do
   }
 });
 
-const rahulsChat = [
-  { email: 'rahul@hoora.me', conversation_id: 'a:chat-rahul', service_url: SERVICE },
-];
+const rahulsChat = [bothChats[0]];
 
 test('A release is sent on Teams once a day: the send is claimed, then recorded', async () => {
   const original = fetch;
   try {
     const log = world({ chats: rahulsChat });
     const res = await send();
-    assert.equal(res.code, 200);
+    assert.equal(res.code, 202);
     assert.deepEqual(log.claims, [{ target: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' }]);
-    assert.equal(log.sends.length, 1);
-    assert.ok(log.sends[0].sent_at);
+    // Who pressed it is noted first, with who it goes to; the last write records the send.
     assert.equal(log.sends[0].sent_by, 'member');
-    assert.equal(log.sends[0].sending_since, null);
+    assert.equal(log.sends[0].sent_by_name, 'Rahul  Tripathi');
+    assert.equal(log.sends[0].total, 1);
+    assert.equal(log.sends[0].progress, 0);
+    assert.ok(log.sends.at(-1).sent_at);
+    assert.equal(log.sends.at(-1).sending_since, null);
   } finally {
     globalThis.fetch = original;
   }
@@ -532,13 +588,16 @@ test('Nobody can send a release on Teams again within 24 hours, or while it is b
   }
 });
 
-test('When Teams does not take the message, the claim is released so it can be sent later', async () => {
+test('When Teams takes none of the messages, the claim is released so it can be sent later', async () => {
   const original = fetch;
   try {
     const log = world({ chats: rahulsChat, teamsDown: true });
     const res = await send();
-    assert.equal(res.code, 400);
-    assert.deepEqual(log.sends, [{ sending_since: null }]);
+    assert.equal(res.code, 202);
+    const last = log.sends.at(-1);
+    assert.equal(last.sending_since, null);
+    assert.equal(last.progress, null);
+    assert.equal(last.sent_at, undefined, 'Not recorded as sent');
   } finally {
     globalThis.fetch = original;
     for (const name of ['TEAMS_BOT_ID', 'TEAMS_BOT_SECRET', 'MICROSOFT_TENANT_ID'])
@@ -562,32 +621,138 @@ test('The bot address /api/teams fits the Hobby plan: routed to an existing func
   );
 });
 
-test('Until the welcome is approved, everyone else is remembered quietly', async () => {
+test('Everyone who adds Hoora Releases is welcomed once', async () => {
   const original = fetch;
   try {
     const log = world({ email: 'harsh@hoora.me' });
     const res = await fromTeams(install());
     assert.equal(res.data.result, 'added');
     assert.equal(log.writes[0].body.email, 'harsh@hoora.me');
-    assert.equal(log.messages.length, 0, 'No welcome yet');
+    assert.equal(log.messages.length, 1);
+    assert.equal(
+      log.messages[0].body.attachments[0].content.body[1].text,
+      'Hi Rahul, welcome to Hoora Releases 👋',
+    );
   } finally {
     globalThis.fetch = original;
   }
 });
 
-test('Writing to the bot remembers the chat, and shows the welcome on the preview list', async () => {
+test('Writing to the bot brings the welcome back at most once a week, and nothing is stored', async () => {
   const original = fetch;
   try {
-    const hi = install({ type: 'message', action: undefined, text: 'hi' });
-    const mine = world({ chats: [{ removed_at: null }] });
-    const res = await fromTeams(hi);
-    assert.equal(res.data.result, 'remembered');
-    assert.equal(mine.writes.length, 1);
-    assert.equal(mine.messages.length, 1, 'Rahul sees the welcome each time he writes');
-    const other = world({ email: 'harsh@hoora.me' });
-    await fromTeams(hi);
-    assert.equal(other.writes.length, 1);
-    assert.equal(other.messages.length, 0);
+    const hi = install({ type: 'message', action: undefined, text: 'please call me' });
+    const ago = (ms) => new Date(Date.now() - ms).toISOString();
+    const week = 7 * 24 * 3600e3;
+    const cases = [
+      ['welcomed an hour ago', [{ removed_at: null, welcomed_at: ago(3600e3) }], 0],
+      ['welcomed 8 days ago', [{ removed_at: null, welcomed_at: ago(week + 86400e3) }], 1],
+      ['never welcomed', [{ removed_at: null, welcomed_at: null }], 1],
+      ['not known yet', [], 1],
+    ];
+    for (const [name, chats, welcomes] of cases) {
+      const log = world({ chats });
+      const res = await fromTeams(hi);
+      assert.equal(res.data.result, 'remembered', name);
+      assert.equal(log.messages.length, welcomes, name);
+      assert.ok(
+        !JSON.stringify(log.writes).includes('please call me'),
+        'What people write is not kept',
+      );
+    }
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('The hourly job finishes a send that was cut off, without sending anyone twice', async () => {
+  const original = fetch;
+  try {
+    const log = world({
+      chats: bothChats,
+      sendRow: {
+        started_at: '2026-11-29T10:00:00Z',
+        total: 2,
+        progress: 1,
+        delivered: 1,
+        failed: 0,
+        sending_since: '2026-11-29T10:00:05Z',
+      },
+    });
+    const res = await due();
+    assert.equal(res.code, 202);
+    assert.deepEqual(
+      log.messages.map((message) => message.url),
+      [SERVICE + 'v3/conversations/a%3Achat-deep/activities'],
+      'Only the person after the cut',
+    );
+    const last = log.sends.at(-1);
+    assert.equal(last.delivered, 2);
+    assert.equal(last.progress, null);
+    assert.ok(last.sent_at);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('People a send missed get one retry an hour later, then the list is cleared', async () => {
+  const original = fetch;
+  try {
+    const log = world({
+      chats: bothChats,
+      sendRow: {
+        sent_at: '2026-11-29T10:00:00Z',
+        total: 2,
+        delivered: 1,
+        failed: 1,
+        failed_ids: ['u2'],
+        retry_at: '2026-11-29T11:00:00Z',
+      },
+    });
+    await due();
+    assert.deepEqual(
+      log.messages.map((message) => message.url),
+      [SERVICE + 'v3/conversations/a%3Achat-deep/activities'],
+    );
+    assert.deepEqual(log.sends.at(-1), { delivered: 2, failed: 0, failed_ids: null });
+    // Run again: the one retry is done, so nothing more is sent.
+    await due();
+    assert.equal(log.messages.length, 1);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('The hourly job welcomes people whose welcome did not get through', async () => {
+  const original = fetch;
+  try {
+    const log = world({
+      chats: [{ ...bothChats[1], name: 'Deepkumar Mahajan', welcomed_at: null }],
+    });
+    await due();
+    assert.equal(log.messages.length, 1);
+    assert.equal(
+      log.messages[0].body.attachments[0].content.body[1].text,
+      'Hi Deepkumar, welcome to Hoora Releases 👋',
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('Harsh and Rahul are reminded in Teams 14 and 3 days before the bot key runs out', async () => {
+  const original = fetch;
+  try {
+    const log = world();
+    const call = async (path) => {
+      assert.match(path, /email=in\.\(harsh@hoora\.me,rahul@hoora\.me\)/);
+      return [bothChats[0]];
+    };
+    assert.equal(await keyReminder(call, new Date('2028-11-12T00:00:00Z')), 1);
+    assert.equal(await keyReminder(call, new Date('2028-11-23T00:00:00Z')), 1);
+    assert.equal(await keyReminder(call, new Date('2028-11-20T00:00:00Z')), 0);
+    assert.equal(log.messages.length, 2);
+    assert.match(log.messages[0].body.text, /stops working on 26 November 2028 \(in 14 days\)/);
   } finally {
     globalThis.fetch = original;
   }
