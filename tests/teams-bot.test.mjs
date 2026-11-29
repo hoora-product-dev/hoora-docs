@@ -20,7 +20,8 @@ function token(claims = {}, { kid = 'k1', key = privateKey } = {}) {
     aud: BOT,
     exp: now + 3600,
     nbf: now - 10,
-    serviceUrl: SERVICE,
+    // Bot Framework's claim name, all lowercase.
+    serviceurl: SERVICE,
     ...claims,
   });
   const signature = createSign('RSA-SHA256').update(`${head}.${body}`).sign(key, 'base64url');
@@ -50,6 +51,7 @@ function world({
   testClaim = { ok: true, id: 't1', used: 1 },
   allowed = true,
   teamsDown = false,
+  email = 'Rahul@hoora.me',
 } = {}) {
   process.env.SUPABASE_URL = 'https://test.supabase.co';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'server';
@@ -80,8 +82,7 @@ function world({
     }
     if (url.startsWith(SERVICE)) {
       assert.equal(options.headers.Authorization, 'Bearer bot-token');
-      if (url.includes('/members/'))
-        return json({ id: '29:rahul', name: 'Rahul Tripathi', email: 'Rahul@hoora.me' });
+      if (url.includes('/members/')) return json({ id: '29:rahul', name: 'Rahul Tripathi', email });
       if (teamsDown) return json({ error: { message: 'Teams is down' } }, 502);
       log.messages.push({ url, body: JSON.parse(options.body) });
       return json({ id: 'm1' });
@@ -180,7 +181,7 @@ async function fromTeams(activity, authorization = token()) {
   return res;
 }
 
-test('Adding Hoora Releases remembers the chat with the work email and says hello once', async () => {
+test('Adding Hoora Releases remembers the chat with the work email and welcomes once', async () => {
   const original = fetch;
   try {
     const log = world();
@@ -209,11 +210,18 @@ test('Adding Hoora Releases remembers the chat with the work email and says hell
     );
     assert.equal(log.messages.length, 1);
     assert.equal(log.messages[0].url, SERVICE + 'v3/conversations/a%3Achat-rahul/activities');
-    assert.match(log.messages[0].body.text, /^Hi Rahul, I'm Hoora Releases\./);
+    const card = log.messages[0].body.attachments[0].content;
+    assert.equal(card.type, 'AdaptiveCard');
+    assert.equal(card.body[1].text, 'Hi Rahul, welcome to Hoora Releases 👋');
+    assert.ok(
+      JSON.stringify(card).includes(
+        'From the desk of [Rahul Tripathi](https://rahul-tripathi.web.app/)',
+      ),
+    );
     // The bot signs in through the Hoora organization first.
     assert.match(log.tokens[0], new RegExp(`/${TENANT}/oauth2/v2.0/token$`));
 
-    // Teams also sends conversationUpdate for the same install: no second hello.
+    // Teams also sends conversationUpdate for the same install: no second welcome.
     const again = world({ chats: [{ removed_at: null }] });
     await fromTeams(
       install({
@@ -552,4 +560,35 @@ test('The bot address /api/teams fits the Hobby plan: routed to an existing func
     functions.length <= 12,
     `Vercel Hobby allows 12 server functions, not ${functions.length}`,
   );
+});
+
+test('Until the welcome is approved, everyone else is remembered quietly', async () => {
+  const original = fetch;
+  try {
+    const log = world({ email: 'harsh@hoora.me' });
+    const res = await fromTeams(install());
+    assert.equal(res.data.result, 'added');
+    assert.equal(log.writes[0].body.email, 'harsh@hoora.me');
+    assert.equal(log.messages.length, 0, 'No welcome yet');
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('Writing to the bot remembers the chat, and shows the welcome on the preview list', async () => {
+  const original = fetch;
+  try {
+    const hi = install({ type: 'message', action: undefined, text: 'hi' });
+    const mine = world({ chats: [{ removed_at: null }] });
+    const res = await fromTeams(hi);
+    assert.equal(res.data.result, 'remembered');
+    assert.equal(mine.writes.length, 1);
+    assert.equal(mine.messages.length, 1, 'Rahul sees the welcome each time he writes');
+    const other = world({ email: 'harsh@hoora.me' });
+    await fromTeams(hi);
+    assert.equal(other.writes.length, 1);
+    assert.equal(other.messages.length, 0);
+  } finally {
+    globalThis.fetch = original;
+  }
 });

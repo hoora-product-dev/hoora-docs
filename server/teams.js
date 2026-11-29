@@ -53,6 +53,88 @@ const column = (width, items, extra = {}) => ({ type: 'Column', width, items, ..
 const columns = (list, extra = {}) => ({ type: 'ColumnSet', columns: list, ...extra });
 const link = (title, url, extra = {}) => ({ type: 'Action.OpenUrl', title, url, ...extra });
 
+const header = (title) =>
+  columns([
+    column(
+      'auto',
+      [
+        {
+          type: 'Image',
+          url: SITE + '/hoora-mark.png',
+          altText: 'Hoora',
+          width: '28px',
+          height: '28px',
+          style: 'Person',
+        },
+      ],
+      { verticalContentAlignment: 'Center' },
+    ),
+    column('stretch', [text(title, { weight: 'Bolder' })], { verticalContentAlignment: 'Center' }),
+  ]);
+
+/** The first message from Hoora Releases: what the chat is for, and where to get help. */
+export function welcomeCard(name) {
+  const first = plain(name).split(' ')[0];
+  return {
+    type: 'AdaptiveCard',
+    $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
+    version: '1.4',
+    msteams: { width: 'Full' },
+    fallbackText: `Welcome to ${SENDER}. Every Hoora release will be announced here.`,
+    body: [
+      header(SENDER),
+      text(`Hi${first ? ' ' + first : ''}, welcome to ${SENDER} 👋`, {
+        size: 'Large',
+        weight: 'Bolder',
+        spacing: 'Large',
+      }),
+      text(
+        'This is where you’ll hear about every Hoora release: Customer App, Hoora on Web, Admin Panel and more. Each note shows what’s new, with a link to the full release notes.',
+        { spacing: 'Small' },
+      ),
+      {
+        type: 'ActionSet',
+        spacing: 'Large',
+        actions: [
+          link('Open release notes', SITE, { style: 'positive' }),
+          link('Install Hoora Docs', SITE + '/install'),
+        ],
+      },
+      {
+        type: 'Container',
+        style: 'emphasis',
+        spacing: 'Large',
+        items: [
+          columns([
+            column(
+              'stretch',
+              [text('Spotted an issue or have feedback? Let us know', { size: 'Small' })],
+              { verticalContentAlignment: 'Center' },
+            ),
+            column(
+              'auto',
+              [
+                {
+                  type: 'ActionSet',
+                  actions: [link('Chat on Teams', teamsChat(RAHUL.email, `${SENDER}: `))],
+                },
+              ],
+              { verticalContentAlignment: 'Center' },
+            ),
+          ]),
+        ],
+      },
+      text(`From the desk of [${RAHUL.name}](https://rahul-tripathi.web.app/)`, {
+        size: 'Small',
+        isSubtle: true,
+        horizontalAlignment: 'Center',
+        spacing: 'Large',
+        separator: true,
+      }),
+    ],
+  };
+}
+
 /**
  * The Adaptive Card for one release, with the same facts as the release email.
  * signers: from releaseSigners. Issues and feedback go to the first of them.

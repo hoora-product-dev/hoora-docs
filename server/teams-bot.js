@@ -1,4 +1,10 @@
 import { createPublicKey, createVerify } from 'node:crypto';
+import { welcomeCard } from './teams.js';
+
+// The welcome message goes only to these people until it is approved for everyone; everyone
+// else who adds Hoora Releases is remembered quietly.
+const WELCOME_PREVIEW = new Set(['rahul@hoora.me']);
+export const welcomes = (email) => WELCOME_PREVIEW.has(String(email || '').toLowerCase());
 
 /**
  * Hoora Releases, the Hoora Docs bot in Microsoft Teams. It checks that a request really
@@ -64,7 +70,9 @@ export async function verifyTeamsRequest(authorization, activity) {
   if (claims.aud !== process.env.TEAMS_BOT_ID) throw fail(401, 'Token is for another bot.');
   if (!(claims.exp > now - SKEW) || (claims.nbf && claims.nbf > now + SKEW))
     throw fail(401, 'Token has expired.');
-  if (!activity?.serviceUrl || claims.serviceUrl !== activity.serviceUrl)
+  // Bot Framework names the claim "serviceurl", all lowercase.
+  const address = (url) => String(url || '').replace(/\/+$/, '');
+  if (!activity?.serviceUrl || address(claims.serviceurl) !== address(activity.serviceUrl))
     throw fail(401, 'Token is for another service address.');
   if (activity.channelId !== 'msteams' || !(key.endorsements || []).includes('msteams'))
     throw fail(403, 'Only Microsoft Teams is accepted.');
@@ -153,10 +161,14 @@ const removed = (activity) =>
   (activity.type === 'conversationUpdate' &&
     (activity.membersRemoved || []).some((member) => member.id === activity.recipient?.id));
 
+/** The welcome card, sent into one remembered chat. */
+export const sendWelcome = (chat) =>
+  sendToChat(chat, cardMessage(welcomeCard(chat.name), 'Welcome to Hoora Releases'));
+
 /**
- * Handles a verified request from Teams. When someone adds Hoora Releases, it remembers
- * their one-to-one chat (with their work email, from Teams) and says hello once; when they
- * remove it, it stops sending to them. Everything else is ignored: the bot only notifies.
+ * Handles a verified request from Teams. When someone adds Hoora Releases, or writes to it,
+ * it remembers their one-to-one chat (with their work email, from Teams); when they remove
+ * it, it stops sending to them. The welcome goes to the preview list only, for now.
  */
 export async function handleActivity(activity, call) {
   const tenant = activity.channelData?.tenant?.id || activity.conversation?.tenantId;
@@ -173,7 +185,8 @@ export async function handleActivity(activity, call) {
     });
     return 'removed';
   }
-  if (!added(activity)) return 'ignored';
+  const message = activity.type === 'message';
+  if (!added(activity) && !message) return 'ignored';
   const serviceUrl = serviceAddress(activity.serviceUrl);
   const [before] = await call(`/rest/v1/docs_teams_chats?${filter}&select=removed_at`);
   const member = await connector(
@@ -196,15 +209,10 @@ export async function handleActivity(activity, call) {
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
     body: JSON.stringify(chat),
   });
-  // Teams sends two events when the bot is added; hello goes out once.
-  if (!before || before.removed_at) {
-    const first = String(chat.name || '').split(/\s+/)[0];
-    await sendToChat(chat, {
-      type: 'message',
-      text: `Hi${first ? ' ' + first : ''}, I'm Hoora Releases. When a new Hoora release goes live, I'll send you a short note here with what's new and a link to the release notes.`,
-    });
-  }
-  return 'added';
+  // Teams sends two events when the bot is added; the welcome goes out once, and again
+  // whenever someone on the preview list writes to the bot.
+  if (welcomes(chat.email) && (message || !before || before.removed_at)) await sendWelcome(chat);
+  return message ? 'remembered' : 'added';
 }
 
 /** For tests: forget cached keys and tokens. */
@@ -229,7 +237,8 @@ export async function teamsEndpoint(req, res, call) {
     await verifyTeamsRequest(req.headers?.authorization, activity);
     return res.status(200).json({ result: await handleActivity(activity, call()) });
   } catch (error) {
-    if (!error.status || error.status >= 500) console.error('Teams bot:', error.message);
+    // Every refusal is logged, so a call Teams makes that is turned away is seen at once.
+    console[!error.status || error.status >= 500 ? 'error' : 'warn']('Teams bot:', error.message);
     return res.status(error.status || 500).json({ error: error.message });
   }
 }
