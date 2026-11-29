@@ -215,7 +215,7 @@ test('Adding Hoora Releases remembers the chat with the work email and welcomes 
     assert.equal(card.body[1].text, 'Hi Rahul, welcome to Hoora Releases 👋');
     assert.ok(
       JSON.stringify(card).includes(
-        'From the desk of [Rahul Tripathi](https://rahul-tripathi.web.app/)',
+        'Developed by [Rahul Tripathi](https://rahul-tripathi.web.app/)',
       ),
     );
     // The bot signs in through the Hoora organization first.

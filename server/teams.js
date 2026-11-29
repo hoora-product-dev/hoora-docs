@@ -124,7 +124,7 @@ export function welcomeCard(name) {
           ]),
         ],
       },
-      text(`From the desk of [${RAHUL.name}](https://rahul-tripathi.web.app/)`, {
+      text(`Developed by [${RAHUL.name}](https://rahul-tripathi.web.app/)`, {
         size: 'Small',
         isSubtle: true,
         horizontalAlignment: 'Center',
