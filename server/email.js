@@ -128,13 +128,43 @@ export function highlightSections(page) {
 }
 
 /** Without written highlights: one change title per section first. */
+/**
+ * A change title as a short point, for when no written highlights are available: no opening
+ * "Implemented"/"Added", the first clause only ("…, including …" and "… using …" go), and at
+ * most about 60 characters, cut at a word. "Implemented the new Service Partner performance
+ * structure using Diamond, Gold…" → "New Service Partner performance structure".
+ */
+export function shortPoint(title, max = 60) {
+  let point = String(title)
+    // Ticket naming that readers do not need: "CLONE - ", "[Web]-[Enhancement] ", a leading
+    // "Customer App – ", and notes in brackets such as "(LP)" or "(Part 1 - only Flow)".
+    .replace(/^clone\s*[-–—]\s*/i, '')
+    .replace(/^(\s*\[[^\]]*\]\s*[-–—]?\s*)+/, '')
+    .replace(/^(customer app|hoora on web|admin panel|partner app)\s*[-–—:]\s*/i, '')
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace(
+      /^(implemented|added|enabled|introduced|developed|delivered|updated|created|completed)\s+/i,
+      '',
+    )
+    .replace(/^(the|a|an)\s+/i, '')
+    .trim();
+  const clause = point.split(
+    // A comma ends the point only before a new clause (", including …"), not inside a list
+    // ("Front Bumper, Rear Bumper & Headlight").
+    /,\s(?=[a-z])|\s[–—-]\s|\s(?:using|based on|so that|instead of|including|which|where|while)\s/,
+  )[0];
+  if (clause.split(/\s+/).length >= 3) point = clause;
+  point = point.charAt(0).toUpperCase() + point.slice(1);
+  return point.length <= max ? point : point.slice(0, max).replace(/\s+\S*$/, '') + '…';
+}
+
 function titleHighlights(sections) {
   const picked = [];
   for (let round = 0; picked.length < HIGHLIGHTS; round++) {
     const before = picked.length;
     for (const section of sections)
       if (section.items[round] && picked.length < HIGHLIGHTS)
-        picked.push({ area: section.name, text: section.items[round] });
+        picked.push({ area: section.name, text: shortPoint(section.items[round]) });
     if (picked.length === before) break;
   }
   return picked;

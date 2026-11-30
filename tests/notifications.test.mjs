@@ -618,3 +618,37 @@ test('Written highlights must cover four changes when the release has four', asy
     delete process.env.AI_GATEWAY_API_KEY;
   }
 });
+test('Without written highlights, long change titles become short points', async () => {
+  const { shortPoint } = await import('../server/email.js');
+  const cases = [
+    [
+      'Implemented the new Service Partner performance structure using Diamond, Gold, Silver and Frozen tiers based on KPI performance',
+      'New Service Partner performance structure',
+    ],
+    [
+      'Notes added from Booking Alerts, including notes entered while marking an alert as Action Taken',
+      'Notes added from Booking Alerts',
+    ],
+    [
+      'CLONE - [Feature] Launch Front Bumper, Rear Bumper & Headlight Replacement Services',
+      'Launch Front Bumper, Rear Bumper & Headlight Replacement…',
+    ],
+    [
+      '[Web]-[Enhancement] Show Detailed Charges Breakdown on Checkout Screen',
+      'Show Detailed Charges Breakdown on Checkout Screen',
+    ],
+    [
+      'Customer App – Add-on Approval & Payment Confirmation During Ongoing Service',
+      'Add-on Approval & Payment Confirmation During Ongoing…',
+    ],
+    [
+      'Grant 100 Hoora Points (2-Day Expiry) to Jaipur Users',
+      'Grant 100 Hoora Points to Jaipur Users',
+    ],
+    ['Society Pack Discovery', 'Society Pack Discovery'],
+  ];
+  for (const [title, point] of cases) {
+    assert.equal(shortPoint(title), point, title);
+    assert.ok(shortPoint(title).length <= 61, title);
+  }
+});

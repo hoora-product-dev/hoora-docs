@@ -230,7 +230,8 @@ test('Adding Hoora Releases remembers the chat with the work email and welcomes 
     assert.equal(log.messages[0].url, SERVICE + 'v3/conversations/a%3Achat-rahul/activities');
     const card = log.messages[0].body.attachments[0].content;
     assert.equal(card.type, 'AdaptiveCard');
-    assert.equal(card.body[1].text, 'Hi Rahul, welcome to Hoora Releases 👋');
+    assert.equal(card.body[0].text, 'Hi Rahul, welcome to Hoora Releases 👋');
+    assert.ok(!JSON.stringify(card).includes('hoora-mark.png'), 'No repeated logo');
     assert.ok(
       JSON.stringify(card).includes(
         'Developed by [Rahul Tripathi](https://rahul-tripathi.web.app/)',
@@ -630,7 +631,7 @@ test('Everyone who adds Hoora Releases is welcomed once', async () => {
     assert.equal(log.writes[0].body.email, 'harsh@hoora.me');
     assert.equal(log.messages.length, 1);
     assert.equal(
-      log.messages[0].body.attachments[0].content.body[1].text,
+      log.messages[0].body.attachments[0].content.body[0].text,
       'Hi Rahul, welcome to Hoora Releases 👋',
     );
   } finally {
@@ -732,7 +733,7 @@ test('The hourly job welcomes people whose welcome did not get through', async (
     await due();
     assert.equal(log.messages.length, 1);
     assert.equal(
-      log.messages[0].body.attachments[0].content.body[1].text,
+      log.messages[0].body.attachments[0].content.body[0].text,
       'Hi Deepkumar, welcome to Hoora Releases 👋',
     );
   } finally {
@@ -756,4 +757,14 @@ test('Harsh and Rahul are reminded in Teams 14 and 3 days before the bot key run
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test('Cards from Hoora Releases also show in the Activity feed (the bell)', async () => {
+  const { cardMessage } = await import('../server/teams-bot.js');
+  const message = cardMessage(
+    { type: 'AdaptiveCard', body: [] },
+    'Customer App v5.13.0 is now live',
+  );
+  assert.deepEqual(message.channelData, { notification: { alert: true } });
+  assert.equal(message.summary, 'Customer App v5.13.0 is now live');
 });

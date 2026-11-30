@@ -53,26 +53,10 @@ const column = (width, items, extra = {}) => ({ type: 'Column', width, items, ..
 const columns = (list, extra = {}) => ({ type: 'ColumnSet', columns: list, ...extra });
 const link = (title, url, extra = {}) => ({ type: 'Action.OpenUrl', title, url, ...extra });
 
-const header = (title) =>
-  columns([
-    column(
-      'auto',
-      [
-        {
-          type: 'Image',
-          url: SITE + '/hoora-mark.png',
-          altText: 'Hoora',
-          width: '28px',
-          height: '28px',
-          style: 'Person',
-        },
-      ],
-      { verticalContentAlignment: 'Center' },
-    ),
-    column('stretch', [text(title, { weight: 'Bolder' })], { verticalContentAlignment: 'Center' }),
-  ]);
-
-/** The first message from Hoora Releases: what the chat is for, and where to get help. */
+/**
+ * The first message from Hoora Releases: what the chat is for, and where to get help. Like the
+ * release cards, it starts with its message: Teams already shows Hoora Releases and its logo.
+ */
 export function welcomeCard(name) {
   const first = plain(name).split(' ')[0];
   return {
@@ -82,11 +66,9 @@ export function welcomeCard(name) {
     msteams: { width: 'Full' },
     fallbackText: `Welcome to ${SENDER}. Every Hoora release will be announced here.`,
     body: [
-      header(SENDER),
       text(`Hi${first ? ' ' + first : ''}, welcome to ${SENDER} 👋`, {
         size: 'Large',
         weight: 'Bolder',
-        spacing: 'Large',
       }),
       text(
         'This is where you’ll hear about every Hoora release: Customer App, Hoora on Web, Admin Panel and more. Each note shows what’s new, with a link to the full release notes.',

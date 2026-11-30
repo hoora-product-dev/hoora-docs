@@ -149,10 +149,12 @@ export function sendToChat(chat, activity) {
 }
 
 /** A release card as a Teams message, with the line Teams shows in its notification. */
+// alert: Teams also lists the message in the person's Activity feed (the bell), with a pop-up.
 export const cardMessage = (card, summary) => ({
   type: 'message',
   summary,
   attachments: [{ contentType: 'application/vnd.microsoft.card.adaptive', content: card }],
+  channelData: { notification: { alert: true } },
 });
 
 const added = (activity) =>
