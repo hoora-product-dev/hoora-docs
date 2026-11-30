@@ -1,7 +1,6 @@
 /**
- * Home: one search (with Hoora Assist beside it), the latest releases and recently updated
- * documents. Each row shows its platform or collection icon.
- * releaseIcon / docIcon: the icon for a release or a document. assist: Hoora Assist's face.
+ * Home: one search, the latest releases and recently updated documents. Each row shows its
+ * platform or collection icon. releaseIcon / docIcon: the icon for a release or a document.
  */
 export function homePage({
   state,
@@ -13,7 +12,6 @@ export function homePage({
   link,
   releaseIcon = () => '',
   docIcon = () => '',
-  assist = '',
 }) {
   // The database only returns documents this member can open.
   const accessiblePublished = state.member ? state.published : [];
@@ -35,10 +33,7 @@ export function homePage({
   const firstName = String(state.member?.name || '')
     .trim()
     .split(/\s+/)[0];
-  const ask = assist
-    ? `<button type="button" class="home-assist" data-assistant="toggle" aria-label="Ask Hoora Assist" title="Ask Hoora Assist">${assist}<span>Ask</span></button>`
-    : '';
-  return `<main id="main" class="home"><div class="home-intro"><h1>${firstName ? `Hi ${e(firstName)}, what are you looking for?` : 'Hoora knowledge, in one place.'}</h1><form id="home-search-form" class="home-search" action="/search" method="get" role="search">${icon('search')}<label class="sr-only" for="home-query">Search knowledge</label><input id="home-query" name="q" type="search" placeholder="Search releases, SOPs and docs…" maxlength="200" autocomplete="off" aria-controls="home-search-results">${ask}</form></div><section class="home-search-results" id="home-search-results" aria-label="Search results" hidden><p id="home-search-status" class="search-status" role="status" aria-live="polite"></p><div id="home-results" class="search-result-list"></div></section><div id="home-content" class="home-columns">${list(
+  return `<main id="main" class="home"><div class="home-intro"><h1>${firstName ? `Hi ${e(firstName)}, what are you looking for?` : 'Hoora knowledge, in one place.'}</h1><form id="home-search-form" class="home-search" action="/search" method="get" role="search"><label class="sr-only" for="home-query">Search knowledge</label><input id="home-query" name="q" type="search" placeholder="Search releases, SOPs and docs…" maxlength="200" autocomplete="off" aria-controls="home-search-results"><button type="submit" class="home-search-go" aria-label="Search" title="Search">${icon('search')}</button></form></div><section class="home-search-results" id="home-search-results" aria-label="Search results" hidden><p id="home-search-status" class="search-status" role="status" aria-live="polite"></p><div id="home-results" class="search-result-list"></div></section><div id="home-content" class="home-columns">${list(
     'Latest releases',
     '#/releases',
     releases,

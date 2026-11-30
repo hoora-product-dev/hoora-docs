@@ -924,7 +924,6 @@ function home() {
       const type = state.types.find((item) => item.key === page.kind);
       return toneIcon(type?.icon || 'documentation', type?.color || 'slate');
     },
-    assist: assistantAvatar(),
   });
 }
 

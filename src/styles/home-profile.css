@@ -38,45 +38,77 @@ body .home-list > a.home-row .home-row-copy > small {
   height: 16px;
 }
 
-/* Home search: the search icon, the field, and Hoora Assist at the end. */
+/* Home search: the field, and a search button at the end. */
 .home-search {
-  padding-right: 6px;
+  padding: 0 6px 0 17px;
 }
-body .home-search > .icon {
-  display: inline-flex;
-  flex: none;
-  color: var(--muted);
-}
-.home-assist {
+.home-search-go {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
   flex: none;
-  min-height: 38px;
-  padding: 0 12px 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--raised);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--contrast);
+  color: var(--on-contrast);
   cursor: pointer;
 }
-.home-assist:hover {
-  border-color: var(--muted);
+.home-search-go:hover {
+  opacity: 0.88;
 }
-body .home-assist .assistant-inline-avatar {
-  display: inline-flex;
-  width: 28px;
-  height: 28px;
+.home-search-go .icon svg {
+  width: 18px;
+  height: 18px;
 }
-body .home-assist .assistant-inline-avatar svg {
+
+/* The end of a page: "Help improve Hoora Releases" as a small card with an icon. */
+body .maker-credit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  height: 100%;
+  max-width: 420px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--panel-radius);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
 }
-/* On Home, Hoora Assist sits in the search bar, so its floating button steps aside. */
-body:has(.home .home-assist) .assistant-shell > .assistant-trigger {
-  display: none;
+body .maker-credit:hover {
+  border-style: solid;
+  background: var(--raised);
+  color: var(--ink);
+}
+body .maker-credit:hover span {
+  text-decoration: none;
+}
+.maker-credit > .icon:first-child {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--raised);
+}
+.maker-credit-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.maker-credit-copy strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.maker-credit-copy small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.maker-credit > .icon:last-child {
+  color: var(--muted);
 }
 
 /* Profile tab: the member's photo as the tab icon. */
@@ -214,10 +246,7 @@ body:has(.home .home-assist) .assistant-shell > .assistant-trigger {
   body .home-list {
     margin: 28px 0;
   }
-  .home-assist span {
-    display: none;
-  }
-  .home-assist {
-    padding: 0 5px;
+  body .home-search {
+    padding-left: 14px;
   }
 }
