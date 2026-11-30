@@ -434,7 +434,7 @@ body .layout > main.upcoming-page {
   }
 }
 
-/* Home search: "Search" stays, the word after it rolls up slowly (see ui/search-hint.js). */
+/* Home search: "Search for" stays, the rest is typed slowly (see ui/search-hint.js). */
 body .home-search {
   position: relative;
 }
@@ -444,6 +444,8 @@ body .home-search {
   display: flex;
   align-items: center;
   gap: 0.3em;
+  max-width: calc(100% - 60px);
+  overflow: hidden;
   transform: translateY(-50%);
   color: var(--muted);
   white-space: nowrap;
@@ -452,33 +454,25 @@ body .home-search {
 .search-roll.hidden {
   display: none;
 }
-.search-roll-window {
-  position: relative;
-  display: inline-block;
-  height: 1.4em;
-  min-width: 10em;
-  overflow: hidden;
-  line-height: 1.4em;
-}
 .search-roll-word {
-  position: absolute;
-  inset: 0 auto auto 0;
   color: var(--ink);
-  opacity: 0.72;
-  transition:
-    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.6s ease;
+  opacity: 0.75;
 }
-.search-roll-word.enter {
-  transform: translateY(100%);
-  opacity: 0;
+.search-roll-caret {
+  width: 1.5px;
+  height: 1.1em;
+  margin-left: -0.2em;
+  background: var(--ink);
+  opacity: 0.6;
+  animation: search-caret 1s steps(1) infinite;
 }
-.search-roll-word.leave {
-  transform: translateY(-100%);
-  opacity: 0;
+@keyframes search-caret {
+  50% {
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .search-roll-word {
-    transition: none;
+  .search-roll-caret {
+    display: none;
   }
 }

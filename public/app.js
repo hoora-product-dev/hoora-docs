@@ -1985,20 +1985,17 @@ document.addEventListener('click', (ev) => {
 function bind() {
   bindReleaseDetails();
   bindSearchPage({ state, service: searchService, e, names });
-  // Home search: "Search" and a short word that rolls to the next: SOPs, then each platform.
-  const platforms = [
-    ...new Set(
-      (state.published || [])
-        .filter((p) => p.kind === 'release' && p.release_snapshot?.project)
-        .map((p) => displayPlatformName(p.release_snapshot.project)),
-    ),
-  ];
+  // Home search: "Search for" then, typed out: SOPs, each platform, and latest versions.
+  const latest = new Map();
+  for (const page of state.published || [])
+    if (page.kind === 'release' && page.release_snapshot?.project && page.version) {
+      const name = displayPlatformName(page.release_snapshot.project);
+      if (!latest.has(name)) latest.set(name, `${name} v${versionKey(page.version)}`);
+    }
+  const platformNames = (state.projects || []).map((p) => displayPlatformName(p.name));
   rollingHint(document.querySelector('#home-query'), [
     'SOPs',
-    ...platforms.slice(0, 2),
-    'release notes',
-    ...platforms.slice(2, 4),
-    'upcoming releases',
+    ...platformNames.flatMap((name) => [name, latest.get(name)]),
   ]);
   if (!document.querySelector('.assistant-panel')) assistantOpen = false;
   syncAssistantViewport();
@@ -2786,7 +2783,7 @@ function structureView() {
   return `<div class="layout">${settingsSidebar('folders')}<main id="main" class="settings-content"><div class="view-heading"><div><h1>Structure & visibility</h1><p>Organize content, choose icons, and control Hoora organization access.</p></div></div><section class="settings-section"><div class="section-heading"><div><h2>Release applications</h2><p>Each application has its own versions. All applications can share a version view.</p></div><button class="btn dark" data-action="manage-project">New application</button></div>${state.projects.map((p) => card('project', p)).join('')}</section>${projectSectionSettings()}<section class="settings-section"><div class="section-heading"><div><h2>Library folders</h2><p>Nested folders organize SOPs and documentation. All content requires organization access.</p></div><button class="btn outline" data-action="manage-folder">New folder</button></div>${state.folders.map((f) => card('folder', f)).join('') || '<p class="muted">No folders yet.</p>'}</section><section class="settings-section"><div class="section-heading"><div><h2>Release sections</h2><p>Vertical headings used within each application’s release.</p></div><button class="btn outline" data-action="manage-vertical">New section</button></div>${state.verticals.map((v) => card('vertical', v)).join('')}</section><section class="settings-section"><div class="section-heading"><div><h2>Document collections & fields</h2><p>Add document types, icons, default access, and optional custom text fields.</p></div><button class="btn outline" data-action="manage-type">New collection</button></div>${state.types.map((t) => `<div class="structure-row">${toneIcon(t.icon, t.color)}<div><strong>${e(t.name)}</strong><small>Organization access${t.fields.length ? ' · ' + e(t.fields.join(', ')) : ''}</small></div><button class="btn outline" data-action="manage-type" data-id="${t.key}">Edit</button>${!['release', 'sop', 'documentation'].includes(t.key) ? `<button class="iconbtn danger" data-action="remove-type" data-id="${t.key}" aria-label="Delete ${e(t.name)}">${icon('trash')}</button>` : ''}</div>`).join('')}</section></main></div>`;
 }
 function appearanceFields(item = {}) {
-  return `<div class="form-columns"><div class="field"><label for="structure-icon">Icon</label><select id="structure-icon" name="icon">${['folder', 'book', 'documentation', 'release', 'phone', 'web', 'settings', 'car', 'tool', 'bag', 'users', 'grid', 'check'].map((k) => `<option value="${k}" ${item.icon === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div><div class="field"><label for="structure-color">Icon color</label><select id="structure-color" name="color">${['blue', 'green', 'violet', 'orange', 'slate'].map((c) => `<option ${item.color === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>`;
+  return `<div class="form-columns"><div class="field"><label for="structure-icon">Icon</label><select id="structure-icon" name="icon">${['folder', 'book', 'documentation', 'release', 'phone', 'android', 'web', 'dashboard', 'panel', 'settings', 'car', 'tool', 'bag', 'users', 'grid', 'check'].map((k) => `<option value="${k}" ${item.icon === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div><div class="field"><label for="structure-color">Icon color</label><select id="structure-color" name="color">${['blue', 'green', 'violet', 'orange', 'slate'].map((c) => `<option ${item.color === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>`;
 }
 function manageStructure(kind, id) {
   if (state.member.role !== 'admin') throw new Error('Administrator access required.');
