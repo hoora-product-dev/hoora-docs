@@ -86,7 +86,8 @@ test('Test on Teams and Send on Teams sit beside Notify readers, for people allo
         projects: [],
       },
       e: String,
-      icon: (name) => `<svg data-icon="${name}"></svg>`,
+      // Like the real icons: an svg wrapped in a span.
+      icon: (name) => `<span class="icon"><svg data-icon="${name}"></svg></span>`,
       access: { levels: { page: () => level } },
       db: async () => [],
       dialog: (html, callback) => dialogs.push({ html, callback }),
@@ -122,6 +123,12 @@ test('Test on Teams and Send on Teams sit beside Notify readers, for people allo
   const [test, send] = group.querySelectorAll('button');
   assert.equal(test.textContent, 'Test on Teams');
   assert.equal(send.textContent, 'Send on Teams');
+  // Each button keeps its icon when its label changes.
+  for (const [button, name] of [
+    [test, 'user'],
+    [send, 'chat'],
+  ])
+    assert.ok(button.querySelector(`svg[data-icon="${name}"]`), name);
   assert.match(test.title, /to you only.*9 of 10 tests used/);
   assert.ok(send.title.includes('everyone at Hoora who has Hoora Releases in Teams (296 people)'));
   assert.equal(note.hidden, false);
@@ -170,6 +177,8 @@ test('Test on Teams and Send on Teams sit beside Notify readers, for people allo
   // Once sent to everyone, Send on Teams is off for 24 hours, for everyone.
   assert.equal(send.disabled, true);
   assert.equal(send.textContent, 'Sent on Teams');
+  assert.ok(send.querySelector('svg[data-icon="chat"]'), 'Icon kept after sending');
+  assert.ok(note.querySelector('svg[data-icon="chat"]'), 'The footer line keeps its icon');
   assert.match(send.title, /^Sent by Rahul Tripathi at .+. It can be sent again after .+.$/);
   await features.action(send);
   assert.equal(dialogs.length, 2, 'No new dialog');

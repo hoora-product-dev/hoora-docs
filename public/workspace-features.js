@@ -54,7 +54,7 @@ export function workspaceFeatures({
       : `Sends this release to you only, to check how it looks. ${used} of ${limit} tests used in the last 24 hours.`;
     const last = status.last;
     send.disabled = !status.ready || Boolean(last?.next || last?.sending);
-    send.querySelector('span').textContent = last?.sending
+    send.querySelector('.label').textContent = last?.sending
       ? 'Sending on Teams…'
       : last?.next
         ? 'Sent on Teams'
@@ -70,7 +70,7 @@ export function workspaceFeatures({
     const note = document.querySelector(`[data-teams-note="${group.dataset.teamsStatus}"]`);
     if (note) {
       note.hidden = false;
-      note.querySelector('span').textContent = teamsNote(last, teamsTime);
+      note.querySelector('.label').textContent = teamsNote(last, teamsTime);
     }
     // While it sends, the page follows along.
     clearTimeout(group.follow);
@@ -88,8 +88,8 @@ export function workspaceFeatures({
     if (!state.member) return '';
     // Page actions: small buttons, each with an icon and a short name.
     const tool = (action, name, label, extra = '') =>
-      `<button class="btn text page-tool${extra}" data-hub-action="${action}" data-id="${p.id}">${icon(name)}<span>${label}</span></button>`;
-    return `<section class="related-knowledge" data-related-page="${p.id}"></section><div class="knowledge-page-tools">${canNotify(p) ? tool('notify', 'bell', 'App notification') : ''}${canAskTeams(p) ? `<span class="teams-actions" data-teams-status="${p.id}" hidden>${tool('teams-test', 'user', 'Test on Teams')}${tool('teams', 'chat', 'Send on Teams')}</span>` : ''}${state.pages.some((d) => d.id === p.id && !d._readOnly) ? tool('related', 'link', 'Related pages') : ''}${canDelete(p) ? tool('delete', 'trash', 'Delete', ' danger') : ''}</div>${canAskTeams(p) ? `<p class="teams-note" data-teams-note="${p.id}" hidden>${icon('chat')}<span></span></p>` : ''}`;
+      `<button class="btn text page-tool${extra}" data-hub-action="${action}" data-id="${p.id}">${icon(name)}<span class="label">${label}</span></button>`;
+    return `<section class="related-knowledge" data-related-page="${p.id}"></section><div class="knowledge-page-tools">${canNotify(p) ? tool('notify', 'bell', 'App notification') : ''}${canAskTeams(p) ? `<span class="teams-actions" data-teams-status="${p.id}" hidden>${tool('teams-test', 'user', 'Test on Teams')}${tool('teams', 'chat', 'Send on Teams')}</span>` : ''}${state.pages.some((d) => d.id === p.id && !d._readOnly) ? tool('related', 'link', 'Related pages') : ''}${canDelete(p) ? tool('delete', 'trash', 'Delete', ' danger') : ''}</div>${canAskTeams(p) ? `<p class="teams-note" data-teams-note="${p.id}" hidden>${icon('chat')}<span class="label"></span></p>` : ''}`;
   }
   async function hydrate() {
     for (const group of document.querySelectorAll('[data-teams-status]'))
