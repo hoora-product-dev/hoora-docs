@@ -8,6 +8,12 @@ const WELCOME_AGAIN = 7 * 24 * 3600e3;
 // and change this date; Hoora Releases reminds Harsh and Rahul 14 and 3 days before.
 export const BOT_KEY_EXPIRES = '2028-11-26';
 const KEY_KEEPERS = ['harsh@hoora.me', 'rahul@hoora.me'];
+// Release notes are for Hoora staff: work addresses only.
+export const WORK_DOMAIN = 'hoora.me';
+export const isWorkEmail = (email) =>
+  String(email || '')
+    .toLowerCase()
+    .endsWith('@' + WORK_DOMAIN);
 
 /**
  * Hoora Releases, the Hoora Docs bot in Microsoft Teams. It checks that a request really
@@ -180,9 +186,11 @@ export async function sendWelcome(chat, call) {
 
 /** Welcomes everyone who has Hoora Releases but no welcome yet, up to 100 at a time. */
 export async function welcomeWaiting(call) {
-  const waiting = await call(
-    '/rest/v1/docs_teams_chats?removed_at=is.null&welcomed_at=is.null&select=*&limit=100',
-  );
+  const waiting = (
+    await call(
+      '/rest/v1/docs_teams_chats?removed_at=is.null&welcomed_at=is.null&select=*&limit=100',
+    )
+  ).filter((chat) => isWorkEmail(chat.email));
   let welcomed = 0;
   const welcome = async (chat) => {
     // Taken over first, so two runs never welcome the same person.
@@ -259,10 +267,14 @@ export async function handleActivity(activity, call) {
   const member = await connector(
     `${serviceUrl}v3/conversations/${encodeURIComponent(activity.conversation.id)}/members/${encodeURIComponent(activity.from.id)}`,
   );
+  const email = String(member.email || member.userPrincipalName || '').toLowerCase();
+  // Hoora staff only: guests (outlook.com and other outside addresses) are not registered,
+  // welcomed or sent release notes.
+  if (!isWorkEmail(email)) return 'not staff';
   const now = new Date().toISOString();
   const chat = {
     user_id: userId,
-    email: String(member.email || member.userPrincipalName || '').toLowerCase() || null,
+    email,
     name: member.name || activity.from.name || null,
     conversation_id: activity.conversation.id,
     service_url: serviceUrl,

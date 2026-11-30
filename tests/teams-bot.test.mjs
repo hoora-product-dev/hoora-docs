@@ -802,3 +802,22 @@ test('The two events Teams sends at once for an install bring exactly one welcom
     globalThis.fetch = original;
   }
 });
+
+test('Guests outside Hoora are not registered, welcomed or sent release notes', async () => {
+  const original = fetch;
+  try {
+    const guest = world({ email: 'someone@outlook.com' });
+    const res = await fromTeams(install());
+    assert.equal(res.data.result, 'not staff');
+    assert.equal(guest.writes.length + guest.messages.length, 0);
+
+    // A guest already on the list is skipped when sending to everyone.
+    const log = world({
+      chats: [...bothChats, { ...bothChats[1], user_id: 'u3', email: 'guest@outlook.com' }],
+    });
+    await send();
+    assert.equal(log.messages.length, 2, 'Only the two Hoora staff');
+  } finally {
+    globalThis.fetch = original;
+  }
+});

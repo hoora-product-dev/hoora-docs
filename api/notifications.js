@@ -14,6 +14,7 @@ import {
   botReady,
   cardMessage,
   sendToChat,
+  isWorkEmail,
   teamsEndpoint,
   welcomeWaiting,
 } from '../server/teams-bot.js';
@@ -96,10 +97,13 @@ const patch = (call, path, body, headers) =>
 
 // Everyone who has Hoora Releases in Teams, always in the same order, so a send that is cut
 // off carries on where it stopped. since: only the people who had it when the send started.
-const activeChats = (call, since) =>
-  call(
-    `/rest/v1/docs_teams_chats?removed_at=is.null${since ? `&installed_at=lte.${encodeURIComponent(since)}` : ''}&select=user_id,email,conversation_id,service_url&order=user_id.asc`,
-  );
+// Hoora staff only (work addresses), checked again here so nothing reaches a guest.
+const activeChats = async (call, since) =>
+  (
+    await call(
+      `/rest/v1/docs_teams_chats?removed_at=is.null${since ? `&installed_at=lte.${encodeURIComponent(since)}` : ''}&select=user_id,email,conversation_id,service_url&order=user_id.asc`,
+    )
+  ).filter((chat) => isWorkEmail(chat.email));
 
 // One message from Hoora Releases. Teams may ask to slow down; it is then tried once more.
 const deliver = (chat, card, summary) =>
