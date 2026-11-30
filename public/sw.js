@@ -23,8 +23,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'Hoora Releases', {
       body: data.body || 'Open Hoora Releases for the latest updates.',
-      icon: '/app-icon-192.png',
-      badge: '/app-icon-192.png',
+      icon: '/releases-icon-192.png',
+      badge: '/releases-icon-192.png',
       tag: data.tag || 'hoora-update',
       data: {
         url:

@@ -666,7 +666,7 @@ function header() {
   const right = signedIn
     ? `${['home', 'search'].includes(area) ? '' : `<a class="topbar-search" href="#/search" aria-label="Search Hoora Releases">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></a>`}${bell}${accountMenu({ state, e, icon, avatar: memberAvatar(), theme })}`
     : `<button class="iconbtn" data-action="theme" aria-label="Switch light or dark theme">${icon(theme === 'dark' ? 'sun' : 'moon')}</button>${!state.member && !auth ? '<a class="btn dark" data-header-login href="#/login">Sign in</a>' : ''}`;
-  return `<header class="topbar"><div class="topbar-left">${!auth && !native ? `<button class="iconbtn mobile-menu" data-action="menu" aria-label="Open section navigation">${icon('menu')}</button>` : ''}<a class="product-brand" href="#/home" aria-label="Hoora Releases home"><img class="brand-icon" src="/app-icon-192.png" alt="" width="28" height="28"><span class="brand-name">Hoora Releases</span></a>${primary}</div><div class="topbar-right">${right}</div></header>`;
+  return `<header class="topbar"><div class="topbar-left">${!auth && !native ? `<button class="iconbtn mobile-menu" data-action="menu" aria-label="Open section navigation">${icon('menu')}</button>` : ''}<a class="product-brand" href="#/home" aria-label="Hoora Releases home"><img class="brand-icon" src="/releases-icon-192.png" alt="" width="28" height="28"><span class="brand-name">Hoora Releases</span></a>${primary}</div><div class="topbar-right">${right}</div></header>`;
 }
 function enhanceRail() {
   navigation.prepare();
@@ -680,7 +680,7 @@ function enhanceRail() {
   document.body.classList.toggle('rail-collapsed', !pinned);
   rail.insertAdjacentHTML(
     'afterbegin',
-    `<div class="rail-brand"><a href="#/home" aria-label="Hoora Releases home"><img class="rail-logo" src="/app-icon-192.png" alt="" width="28" height="28"><span class="rail-product-name">Hoora Releases</span></a><button type="button" class="iconbtn rail-toggle" data-action="rail-toggle" aria-label="${pinned ? 'Allow sidebar to collapse' : 'Keep sidebar expanded'}" title="${pinned ? 'Allow sidebar to collapse' : 'Keep sidebar expanded'}">${icon(pinned ? 'panelClose' : 'panelOpen')}</button></div>`,
+    `<div class="rail-brand"><a href="#/home" aria-label="Hoora Releases home"><img class="rail-logo" src="/releases-icon-192.png" alt="" width="28" height="28"><span class="rail-product-name">Hoora Releases</span></a><button type="button" class="iconbtn rail-toggle" data-action="rail-toggle" aria-label="${pinned ? 'Allow sidebar to collapse' : 'Keep sidebar expanded'}" title="${pinned ? 'Allow sidebar to collapse' : 'Keep sidebar expanded'}">${icon(pinned ? 'panelClose' : 'panelOpen')}</button></div>`,
   );
   if (!document.documentElement.dataset.railPointerListener) {
     document.documentElement.dataset.railPointerListener = 'true';
@@ -895,7 +895,7 @@ function installPage() {
       : 'Continue with Microsoft'
     : 'Install Now';
   const primaryIcon = standalone ? (signedIn ? 'bell' : 'microsoft') : 'download';
-  return `<main id="main" class="install-page"><section class="install-card"><div class="install-mark-wrap"><img class="install-mark" src="/app-icon-192.png" alt=""></div><h1>Hoora Releases</h1><p class="install-lede">Install on your phone or computer for faster access and a cleaner app experience.</p><button class="btn install-primary" type="button" data-action="${primaryAction}">${icon(primaryIcon)}${primaryLabel}</button><div class="install-divider"><span>OR</span></div><a class="btn install-browser" href="#/releases">Continue in Browser ${icon('arrow')}</a></section></main>`;
+  return `<main id="main" class="install-page"><section class="install-card"><div class="install-mark-wrap"><img class="install-mark" src="/releases-icon-192.png" alt=""></div><h1>Hoora Releases</h1><p class="install-lede">Install on your phone or computer for faster access and a cleaner app experience.</p><button class="btn install-primary" type="button" data-action="${primaryAction}">${icon(primaryIcon)}${primaryLabel}</button><div class="install-divider"><span>OR</span></div><a class="btn install-browser" href="#/releases">Continue in Browser ${icon('arrow')}</a></section></main>`;
 }
 function home() {
   return homePage({
@@ -2103,7 +2103,7 @@ function bind() {
   });
 }
 function onboarding() {
-  return `<main id="main" class="onboarding"><div class="onboarding-card"><img src="/app-icon-192.png" width="44" height="44" class="onboarding-icon" alt="Hoora Releases"><span class="badge published">Microsoft account verified</span><h1>Make yourself at home.</h1><p class="subtitle">Create a password for Hoora Releases. You can then use Microsoft or your email and this password to sign in.</p><p class="small">${e(state.member.email)} · This does not change your Microsoft password.</p>${passwordForm(true)}</div></main>`;
+  return `<main id="main" class="onboarding"><div class="onboarding-card"><img src="/releases-icon-192.png" width="44" height="44" class="onboarding-icon" alt="Hoora Releases"><span class="badge published">Microsoft account verified</span><h1>Make yourself at home.</h1><p class="subtitle">Create a password for Hoora Releases. You can then use Microsoft or your email and this password to sign in.</p><p class="small">${e(state.member.email)} · This does not change your Microsoft password.</p>${passwordForm(true)}</div></main>`;
 }
 function passwordForm(first = false) {
   return `<form id="setup-password-form"><div class="field"><label for="setup-password">${first ? 'Create password' : 'New Hoora Releases password'}</label><input id="setup-password" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><small>Use 12–128 characters.</small></div><div class="field"><label for="confirm-password">Confirm password</label><input id="confirm-password" name="confirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div><p id="form-error" class="error" role="alert"></p><button class="btn primary">${first ? 'Set password & continue' : 'Update password'}</button></form>`;

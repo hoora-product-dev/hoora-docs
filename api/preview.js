@@ -262,7 +262,7 @@ async function loadAssets() {
     readFile(new URL('../public/loader/plus-jakarta-sans-500.ttf', import.meta.url)),
     readFile(new URL('../public/loader/plus-jakarta-sans-700.ttf', import.meta.url)),
     readFile(new URL('../public/loader/plus-jakarta-sans-800.ttf', import.meta.url)),
-    readFile(new URL('../public/app-icon-192.png', import.meta.url)),
+    readFile(new URL('../public/releases-icon-192.png', import.meta.url)),
   ]).then(([medium, bold, extra, mark]) => ({
     fonts: [
       { name: 'Jakarta', data: medium, weight: 500, style: 'normal' },

@@ -11,13 +11,13 @@ export function makerFeature({ state, e, icon, dialog, modal, toast, db, upload,
   function pageEnd() {
     const install = isInstalled()
       ? ''
-      : `<a class="install-nudge" href="#/install"><img src="/app-icon-192.png" alt="" width="32" height="32"><span><strong>Hoora Releases app</strong><small>Faster, with release alerts</small></span><span class="install-nudge-action">Install</span></a>`;
+      : `<a class="install-nudge" href="#/install"><img src="/releases-icon-192.png" alt="" width="32" height="32"><span><strong>Hoora Releases app</strong><small>Faster, with release alerts</small></span><span class="install-nudge-action">Install</span></a>`;
     return `<footer class="page-end">${install}<button type="button" class="maker-credit" data-action="about-maker"><span>Help improve Hoora Releases</span></button></footer>`;
   }
 
   function about() {
     dialog(
-      `<div class="maker-head"><img src="/app-icon-192.png" alt="" width="36" height="36"><div><h2>Hoora Releases</h2><p>Developed by Rahul Tripathi</p></div><button type="button" class="iconbtn" data-close aria-label="Close">${icon('close')}</button></div><div class="maker-options"><button type="button" data-action="report-issue">${icon('chat')}<span class="maker-option-text"><strong>Report an issue</strong><small>Bug, idea or thanks</small></span>${icon('chevron')}</button><a href="${portfolio}" target="_blank" rel="noopener noreferrer">${icon('user')}<span class="maker-option-text"><strong>Meet the developer</strong><small>Portfolio</small></span>${icon('external')}</a></div>`,
+      `<div class="maker-head"><img src="/releases-icon-192.png" alt="" width="36" height="36"><div><h2>Hoora Releases</h2><p>Developed by Rahul Tripathi</p></div><button type="button" class="iconbtn" data-close aria-label="Close">${icon('close')}</button></div><div class="maker-options"><button type="button" data-action="report-issue">${icon('chat')}<span class="maker-option-text"><strong>Report an issue</strong><small>Bug, idea or thanks</small></span>${icon('chevron')}</button><a href="${portfolio}" target="_blank" rel="noopener noreferrer">${icon('user')}<span class="maker-option-text"><strong>Meet the developer</strong><small>Portfolio</small></span>${icon('external')}</a></div>`,
     );
   }
 

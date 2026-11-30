@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="public/app-icon-512.png" alt="Hoora Releases" width="104" />
+  <img src="public/releases-icon-512.png" alt="Hoora Releases" width="104" />
   <h1>Hoora Releases</h1>
   <p>Release notes, SOPs and team documentation for Hoora, in one place.</p>
 

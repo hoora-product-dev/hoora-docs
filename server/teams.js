@@ -389,5 +389,5 @@ body{margin:0;padding:20px 16px;background:var(--page);color:var(--ink);font:14p
 .action{display:inline-block;padding:5px 12px;border:1px solid var(--button-line);border-radius:4px;background:var(--button);color:var(--ink);font-weight:600;text-decoration:none}
 .action.positive{background:var(--brand);border-color:var(--brand);color:#fff}
 a{color:var(--brand)}
-</style></head><body><div class="message"><img class="avatar" src="${SITE}/app-icon-192.png" alt=""><div style="flex:1;min-width:0"><p class="meta"><b>${esc(SENDER)}</b>now</p><div class="card">${message}</div></div></div></body></html>`;
+</style></head><body><div class="message"><img class="avatar" src="${SITE}/releases-icon-192.png" alt=""><div style="flex:1;min-width:0"><p class="meta"><b>${esc(SENDER)}</b>now</p><div class="card">${message}</div></div></div></body></html>`;
 }

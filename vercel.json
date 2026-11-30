@@ -214,7 +214,7 @@
   ],
   "functions": {
     "api/preview.js": {
-      "includeFiles": "{dist/index.html,public/loader/*.ttf,public/app-icon-192.png}"
+      "includeFiles": "{dist/index.html,public/loader/*.ttf,public/releases-icon-192.png}"
     }
   }
 }
