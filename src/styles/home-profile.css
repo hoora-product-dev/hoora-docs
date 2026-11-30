@@ -38,43 +38,15 @@ body .home-list > a.home-row .home-row-copy > small {
   height: 16px;
 }
 
-/* Home search: a pill-shaped field with a round search button at the end. */
-body .home-search {
-  min-height: 54px;
-  padding: 0 7px 0 22px;
-  border-radius: 999px;
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 4%),
-    0 4px 16px rgb(0 0 0 / 4%);
-}
-body .home-search input {
-  min-height: 52px;
-}
-.home-search-go {
+/* Home search: the plain search icon, then the field. Results update while typing. */
+body .home-search > .icon {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--contrast);
-  color: var(--on-contrast);
-  cursor: pointer;
-  transition:
-    transform 140ms ease,
-    opacity 140ms ease;
+  color: var(--ink);
 }
-.home-search-go:hover {
-  opacity: 0.9;
-}
-.home-search-go:active {
-  transform: scale(0.94);
-}
-.home-search-go .icon svg {
-  width: 18px;
-  height: 18px;
+body .home-search > .icon svg {
+  width: 19px;
+  height: 19px;
 }
 
 /*
@@ -276,16 +248,5 @@ body .maker-credit:hover span {
   }
   body .home-list {
     margin: 28px 0;
-  }
-  body .home-search {
-    min-height: 50px;
-    padding-left: 18px;
-  }
-  body .home-search input {
-    min-height: 48px;
-  }
-  .home-search-go {
-    width: 38px;
-    height: 38px;
   }
 }
