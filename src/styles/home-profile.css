@@ -250,3 +250,235 @@ body .maker-credit:hover span {
     margin: 28px 0;
   }
 }
+
+/*
+ * The sidebar's sections (Home, Release notes, Library) are the same on every page; the one
+ * you are in opens underneath it, slightly indented, with its own links.
+ */
+.sidebar .section-link {
+  font-weight: 550;
+}
+.sidebar .section-link.active {
+  font-weight: 650;
+}
+.rail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px 0 8px 18px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.rail-section .sidelink {
+  font-size: 13px;
+}
+.rail-section .rail-label {
+  margin-top: 10px;
+}
+@media (min-width: 901px) {
+  /* With the sidebar there, the top bar keeps search, the bell and you; no repeated tabs. */
+  body.has-rail .topbar .topbar-nav {
+    display: none;
+  }
+  /* A collapsed sidebar shows icons only, so the open section loses its indent. */
+  .rail-collapsed .rail-section {
+    margin: 0;
+    padding: 0;
+    border-left: 0;
+  }
+}
+/* An open section shows its heading in bold only: the highlight belongs to the link inside. */
+body .sidebar .section-link.open {
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+}
+/* Documents use the same sidebar: the collection and its pages sit open under Library. */
+@media (min-width: 901px) {
+  body.has-rail .document-reader-sidebar {
+    padding: 0 10px 12px;
+  }
+}
+.rail-section .document-nav-collection {
+  margin: 8px 0 6px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.rail-section .document-nav-collection .tone-icon {
+  width: 22px;
+  height: 22px;
+}
+.rail-section .document-nav-footer {
+  margin-top: 8px;
+  padding: 0 4px;
+}
+
+/* The open section can be folded away with the chevron beside it; the browser remembers. */
+.rail-group {
+  position: relative;
+}
+.rail-group > .section-link {
+  padding-right: 36px;
+}
+.section-toggle {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.section-toggle:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+.section-toggle .icon svg {
+  width: 14px;
+  height: 14px;
+  transform: rotate(90deg);
+  transition: transform 0.18s ease;
+}
+.rail-group.folded .section-toggle .icon svg {
+  transform: rotate(0deg);
+}
+.rail-group.folded > .rail-section {
+  display: none;
+}
+/* Long lists: five links, then "Show N more". */
+.sidebar .rail-more-toggle {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.sidebar .rail-more-toggle:hover {
+  color: var(--ink);
+}
+.rail-more-toggle .icon svg {
+  width: 13px;
+  height: 13px;
+  transform: rotate(90deg);
+  transition: transform 0.18s ease;
+}
+.rail-more-toggle[aria-expanded='true'] .icon svg {
+  transform: rotate(-90deg);
+}
+.rail-more[hidden] {
+  display: none;
+}
+@media (min-width: 901px) {
+  .rail-collapsed .section-toggle,
+  .rail-collapsed .rail-more-toggle {
+    display: none;
+  }
+  .rail-collapsed .rail-group > .section-link {
+    padding-right: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .section-toggle .icon svg,
+  .rail-more-toggle .icon svg {
+    transition: none;
+  }
+}
+
+/*
+ * Every page sits centred in the space beside the sidebar, the way Home and Release notes do:
+ * the same width and side gutters, so moving between pages never shifts the content.
+ */
+body .layout > main {
+  margin-inline: auto;
+}
+body .layout > main.library-content,
+body .layout > main.settings-content,
+body .layout > main.content {
+  width: 100%;
+  max-width: var(--page-width);
+  padding-inline: var(--page-gutter);
+}
+/* Pages you read top to bottom are narrower, still centred. */
+body .layout > main.notifications-page {
+  max-width: 960px;
+}
+body .layout > main.account-content {
+  max-width: 900px;
+}
+body .layout > main.profile-page {
+  max-width: 660px;
+}
+body .layout > main.upcoming-page {
+  max-width: var(--page-width);
+  padding-inline: var(--page-gutter);
+}
+@media (max-width: 700px) {
+  /* Activity on phones: the two counts side by side, not a screen each. */
+  body .device-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  body .device-stat {
+    padding: 14px;
+  }
+  body .device-stat strong {
+    font-size: 20px;
+  }
+}
+
+/* Home search: "Search" stays, the word after it rolls up slowly (see ui/search-hint.js). */
+body .home-search {
+  position: relative;
+}
+.search-roll {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  transform: translateY(-50%);
+  color: var(--muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.search-roll.hidden {
+  display: none;
+}
+.search-roll-window {
+  position: relative;
+  display: inline-block;
+  height: 1.4em;
+  min-width: 10em;
+  overflow: hidden;
+  line-height: 1.4em;
+}
+.search-roll-word {
+  position: absolute;
+  inset: 0 auto auto 0;
+  color: var(--ink);
+  opacity: 0.72;
+  transition:
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.6s ease;
+}
+.search-roll-word.enter {
+  transform: translateY(100%);
+  opacity: 0;
+}
+.search-roll-word.leave {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-roll-word {
+    transition: none;
+  }
+}

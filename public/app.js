@@ -23,6 +23,7 @@ import { createNavigation } from './ui/navigation.js';
 import { homePage } from './pages/home.js';
 import { bindSourceFiles } from './editor/clipboard.js';
 import { createLoading } from './ui/loading.js';
+import { rollingHint } from './ui/search-hint.js';
 import {
   escapeHtml as e,
   slugify,
@@ -742,7 +743,7 @@ function settingsSidebar(route) {
   const admin = links.filter((item) => !personal.includes(item));
   const link = ([key, glyph, label]) =>
     `<a class="sidelink ${route === key ? 'active' : ''}" href="#/${key}" ${route === key ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span></a>`;
-  return `<aside class="sidebar settings-sidebar" aria-label="Settings"><div class="rail-label">Settings</div>${personal.map(link).join('')}${admin.length ? `<div class="rail-label">Administration</div>${admin.map(link).join('')}` : ''}</aside>`;
+  return `<aside class="sidebar settings-sidebar" aria-label="Navigation">${sectionNav('')}<div class="rail-label">Settings</div>${personal.map(link).join('')}${admin.length ? `<div class="rail-label">Administration</div>${admin.map(link).join('')}` : ''}</aside>`;
 }
 
 /** Phones and the installed app: primary destinations in a bottom tab bar. */
@@ -810,7 +811,7 @@ function sidebar(workspace = false) {
         `<a class="sidelink ${state.team === t.id ? 'active' : ''}" href="${base}?team=${e(t.slug)}">${icon('users')}<span>${e(t.name)}</span></a>`,
     )
     .join('');
-  return `<aside class="sidebar library-sidebar" aria-label="Library navigation"><a class="sidelink ${!state.kind && !state.folder && !state.team ? 'active' : ''}" href="${base}">${icon('grid')}<span>All documents</span><small>${docs.length}</small></a>${collections}${teamLinks ? `<div class="rail-label">Teams</div>${teamLinks}` : ''}${folders ? `<div class="rail-label">Folders</div>${folders}` : ''}${workspace && canEdit(role) ? `<a class="sidelink my-contributions" href="#/contributions">${icon('edit')}<span>My contributions</span></a>` : ''}</aside>`;
+  return `<aside class="sidebar library-sidebar" aria-label="Navigation">${sectionNav('library', `<a class="sidelink ${!state.kind && !state.folder && !state.team ? 'active' : ''}" href="${base}">${icon('grid')}<span>All documents</span><small>${docs.length}</small></a>${collections}${teamLinks ? `<div class="rail-label">Teams</div>${teamLinks}` : ''}${folders ? `<div class="rail-label">Folders</div>${folders}` : ''}${workspace && canEdit(role) ? `<a class="sidelink my-contributions" href="#/contributions">${icon('edit')}<span>My contributions</span></a>` : ''}`)}</aside>`;
 }
 
 function row(p, internal = false) {
@@ -939,11 +940,13 @@ function artifactFrame(page, draft = false, full = false) {
 }
 function documentReaderSidebar(page, peers, draft = false) {
   const type = state.types.find((item) => item.key === page.kind);
-  return `<aside class="sidebar document-reader-sidebar" aria-label="Document navigation">
-    <a class="document-nav-home" href="#/browse">${icon('back')} All documents</a>
+  return `<aside class="sidebar document-reader-sidebar" aria-label="Navigation">${sectionNav(
+    primaryArea(),
+    `
     <div class="document-nav-collection">${toneIcon(type?.icon || 'documentation', type?.color || 'slate')}<span>${e(type?.name || names[page.kind] || 'Documents')}</span></div>
     <nav aria-label="Collection pages">${peers.map((item) => `<a class="document-nav-page ${item.id === page.id ? 'active' : ''}" ${item.id === page.id ? 'aria-current="page"' : ''} href="${draft && item.id === page.id ? `#/preview/${item.id}` : `#/doc/${e(item.slug)}`}">${e(item.title)}</a>`).join('')}</nav>
-    <div class="document-nav-footer"><a href="#/browse?kind=${encodeURIComponent(page.kind)}">Browse this collection ${icon('chevron')}</a></div>
+    <div class="document-nav-footer"><a href="#/browse?kind=${encodeURIComponent(page.kind)}">Browse this collection ${icon('chevron')}</a></div>`,
+  )}
   </aside>`;
 }
 function documentOutline(outline, draft = false) {
@@ -1335,6 +1338,18 @@ async function render() {
         view = releaseHub();
     }
     if (rid !== renderId) return;
+    // Signed in, every page has the same sidebar: settings pages show the settings links, and
+    // any other page without a sidebar of its own shows the sections.
+    if (
+      state.member &&
+      !view.includes('class="layout') &&
+      !['contribute', 'artifact', 'login', 'install', 'app-welcome'].includes(route)
+    )
+      view = `<div class="layout">${
+        [...settingsRoutes, 'profile'].includes(route)
+          ? settingsSidebar(route)
+          : `<aside class="sidebar app-sidebar" aria-label="Navigation">${sectionNav(primaryArea())}</aside>`
+      }${view}</div>`;
     app.innerHTML = header() + view + footer() + assistantUI();
     if (
       ![
@@ -1970,6 +1985,21 @@ document.addEventListener('click', (ev) => {
 function bind() {
   bindReleaseDetails();
   bindSearchPage({ state, service: searchService, e, names });
+  // Home search: "Search" and a short word that rolls to the next: SOPs, then each platform.
+  const platforms = [
+    ...new Set(
+      (state.published || [])
+        .filter((p) => p.kind === 'release' && p.release_snapshot?.project)
+        .map((p) => displayPlatformName(p.release_snapshot.project)),
+    ),
+  ];
+  rollingHint(document.querySelector('#home-query'), [
+    'SOPs',
+    ...platforms.slice(0, 2),
+    'release notes',
+    ...platforms.slice(2, 4),
+    'upcoming releases',
+  ]);
   if (!document.querySelector('.assistant-panel')) assistantOpen = false;
   syncAssistantViewport();
   document.querySelectorAll('form').forEach((form) =>
@@ -2399,37 +2429,73 @@ function releaseRecords(publishedOnly = false) {
     });
 }
 /** One tree for the whole release area: platforms, the active platform's versions, upcoming. */
+/** What this browser remembers about the sidebar: folded sections, lists shown in full. */
+function railMemory(key) {
+  try {
+    return JSON.parse(localStorage.getItem('hoora-rail-' + key) || '[]');
+  } catch {
+    return [];
+  }
+}
+function railRemember(key, value, on) {
+  try {
+    const list = railMemory(key).filter((item) => item !== value);
+    localStorage.setItem('hoora-rail-' + key, JSON.stringify(on ? [...list, value] : list));
+  } catch {}
+}
+/** Long lists in the sidebar show five links, then "Show N more". */
+function railList(name, links, keepOpen = false) {
+  if (links.length <= 6) return links.join('');
+  const open = keepOpen || railMemory('more').includes(name);
+  return `${links.slice(0, 5).join('')}<div class="rail-more"${open ? '' : ' hidden'}>${links.slice(5).join('')}</div><button type="button" class="sidelink rail-more-toggle" data-rail-more="${name}" aria-expanded="${open}">${icon('chevron')}<span>${open ? 'Show less' : `Show ${links.length - 5} more`}</span></button>`;
+}
+document.addEventListener('click', (event) => {
+  const fold = event.target.closest('[data-rail-fold]');
+  if (fold) {
+    const group = fold.closest('.rail-group'),
+      folded = !group.classList.contains('folded'),
+      label = fold.getAttribute('aria-label').replace(/^(Show|Hide) /, '');
+    group.classList.toggle('folded', folded);
+    fold.setAttribute('aria-expanded', String(!folded));
+    fold.setAttribute('aria-label', `${folded ? 'Show' : 'Hide'} ${label}`);
+    fold.title = folded ? 'Show' : 'Hide';
+    railRemember('folded', fold.dataset.railFold, folded);
+    return;
+  }
+  const more = event.target.closest('[data-rail-more]');
+  if (!more) return;
+  const list = more.previousElementSibling,
+    open = list.hidden,
+    count = list.children.length;
+  list.hidden = !open;
+  more.setAttribute('aria-expanded', String(open));
+  more.querySelector('span:not(.icon)').textContent = open ? 'Show less' : `Show ${count} more`;
+  railRemember('more', more.dataset.railMore, open);
+});
+
 /**
- * Home's sidebar, like the other pages: Home, then each platform's release notes (and
- * upcoming releases), then the library collections with how many documents each holds.
+ * The sidebar's sections, the same on every page: Home, Release notes and Library. The
+ * section you are in opens underneath it with its own links (platforms, collections).
  */
-function homeSidebar() {
-  const platforms = [
-    ...new Map(releaseRecords(true).map((r) => [r.project.id, r.project])).values(),
-  ].sort((a, b) => a.name.localeCompare(b.name));
+function sectionNav(active, inner = '') {
   const library = canEdit(state.member?.role) ? '#/workspace' : '#/browse';
-  const docs = state.published.filter((p) => !p.deleted_at && p.kind !== 'release');
-  const collections = state.types
-    .filter((t) => t.key !== 'release')
-    .map(
-      (t) =>
-        `<a class="sidelink" href="${library}?kind=${t.key}">${toneIcon(t.icon, t.color)}<span>${e(t.name)}</span><small>${docs.filter((p) => p.kind === t.key).length}</small></a>`,
+  const folded = railMemory('folded').includes(active);
+  return [
+    ['home', '#/home', 'grid', 'Home'],
+    ['releases', '#/releases', 'release', 'Release notes'],
+    ['library', library, 'book', 'Library'],
+  ]
+    .map(([key, href, glyph, label]) =>
+      key === active && inner
+        ? `<div class="rail-group${folded ? ' folded' : ''}"><a class="sidelink section-link active open" href="${href}" aria-current="true">${icon(glyph)}<span>${label}</span></a><button type="button" class="section-toggle" data-rail-fold="${key}" aria-expanded="${!folded}" aria-label="${folded ? 'Show' : 'Hide'} ${label} links" title="${folded ? 'Show' : 'Hide'}">${icon('chevron')}</button><div class="rail-section">${inner}</div></div>`
+        : `<a class="sidelink section-link ${key === active ? 'active' : ''}" href="${href}"${key === active ? ' aria-current="true"' : ''}>${icon(glyph)}<span>${label}</span></a>`,
     )
     .join('');
-  const upcoming =
-    state.member && (state.canUpcoming || canManageReleases(state.member?.role))
-      ? `<a class="sidelink" href="#/upcoming">${icon('clock')}<span>Upcoming releases</span></a>`
-      : '';
-  return `<aside class="sidebar home-sidebar" aria-label="Home"><a class="sidelink active" href="#/home" aria-current="page">${icon('grid')}<span>Home</span></a>${
-    platforms.length || upcoming
-      ? `<div class="rail-label">Release notes</div>${platforms
-          .map(
-            (p) =>
-              `<a class="sidelink" href="#/releases?project=${encodeURIComponent(p.slug || slugify(p.name))}">${icon(p.icon)}<span>${e(displayPlatformName(p.name))}</span></a>`,
-          )
-          .join('')}${upcoming}`
-      : ''
-  }${collections ? `<div class="rail-label">Library</div>${collections}` : ''}</aside>`;
+}
+
+/** Home's sidebar: the three sections, nothing open underneath. */
+function homeSidebar() {
+  return `<aside class="sidebar home-sidebar" aria-label="Navigation">${sectionNav('home')}</aside>`;
 }
 function releaseSidebar({ projectId = '', pageId = '', upcomingActive = false } = {}) {
   const records = releaseRecords(true);
@@ -2441,13 +2507,16 @@ function releaseSidebar({ projectId = '', pageId = '', upcomingActive = false } 
       ].map((p) => [p.id, p]),
     ).values(),
   ].sort((a, b) => a.name.localeCompare(b.name));
-  const platformLinks = platforms
-    .map((p) => {
-      const active = p.id === projectId;
-      return `<a class="sidelink ${active ? 'active' : ''}" href="#/releases?project=${encodeURIComponent(p.slug || slugify(p.name))}" ${active ? 'aria-current="page"' : ''}>${icon(p.icon)}<span>${e(displayPlatformName(p.name))}</span></a>`;
-    })
-    .join('');
-  return `<aside class="sidebar release-sidebar" aria-label="Release notes"><a class="sidelink ${!projectId && !upcomingActive ? 'active' : ''}" href="#/releases">${icon('grid')}<span>All platforms</span></a>${platformLinks}${state.member && (state.canUpcoming || canManageReleases(state.member?.role)) ? `<div class="rail-label">Planning${canManageReleases(state.member?.role) ? `<a class="iconbtn" href="#/upcoming?create=1" aria-label="Add upcoming release" title="Add upcoming release">${icon('plus')}</a>` : ''}</div><a class="sidelink ${upcomingActive ? 'active' : ''}" href="#/upcoming">${icon('clock')}<span>Upcoming releases</span></a>` : ''}</aside>`;
+  const platformItems = platforms.map((p) => {
+    const active = p.id === projectId;
+    return `<a class="sidelink ${active ? 'active' : ''}" href="#/releases?project=${encodeURIComponent(p.slug || slugify(p.name))}" ${active ? 'aria-current="page"' : ''}>${icon(p.icon)}<span>${e(displayPlatformName(p.name))}</span></a>`;
+  });
+  const platformLinks = railList(
+    'platforms',
+    platformItems,
+    platforms.findIndex((p) => p.id === projectId) >= 5,
+  );
+  return `<aside class="sidebar release-sidebar" aria-label="Navigation">${sectionNav('releases', `<a class="sidelink ${!projectId && !upcomingActive ? 'active' : ''}" href="#/releases">${icon('grid')}<span>All platforms</span></a>${platformLinks}${state.member && (state.canUpcoming || canManageReleases(state.member?.role)) ? `<div class="rail-label">Planning${canManageReleases(state.member?.role) ? `<a class="iconbtn" href="#/upcoming?create=1" aria-label="Add upcoming release" title="Add upcoming release">${icon('plus')}</a>` : ''}</div><a class="sidelink ${upcomingActive ? 'active' : ''}" href="#/upcoming">${icon('clock')}<span>Upcoming releases</span></a>` : ''}`)}</aside>`;
 }
 
 /** Releases an editor can still act on: never published, or with sections not yet published. */
