@@ -58,8 +58,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   MessageCircle,
-  LayoutDashboard,
-  PanelsTopLeft,
+  ChartColumn,
 } from 'lucide';
 const nodes = {
   search: Search,
@@ -122,8 +121,7 @@ const nodes = {
   panelClose: PanelLeftClose,
   panelOpen: PanelLeftOpen,
   chat: MessageCircle,
-  dashboard: LayoutDashboard,
-  panel: PanelsTopLeft,
+  chart: ChartColumn,
 };
 const cache = new Map();
 export function icon(name) {
@@ -132,10 +130,6 @@ export function icon(name) {
   if (name === 'microsoft')
     svg =
       '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 2h9v9H2zM13 2h9v9h-9zM2 13h9v9H2zM13 13h9v9h-9z"/></svg>';
-  else if (name === 'android')
-    // Android app (Partner App): the robot, drawn in the same line style as the other icons.
-    svg =
-      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 10.5a7 7 0 0 1 14 0Z"/><path d="m7.5 4.5 1.3 1.9M16.5 4.5l-1.3 1.9"/><rect x="5" y="12" width="14" height="7" rx="1.5"/><path d="M2.5 12.5v4.5M21.5 12.5v4.5M9 19v2.5M15 19v2.5"/><circle cx="9.5" cy="8" r=".6" fill="currentColor"/><circle cx="14.5" cy="8" r=".6" fill="currentColor"/></svg>';
   else
     svg = createElement(nodes[name] || FileText, {
       width: 20,
