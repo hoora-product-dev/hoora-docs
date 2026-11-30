@@ -905,7 +905,8 @@ function installPage() {
   return `<main id="main" class="install-page"><section class="install-card"><div class="install-mark-wrap"><img class="install-mark" src="/releases-icon-192.png" alt=""></div><h1>Hoora Releases</h1><p class="install-lede">Install on your phone or computer for faster access and a cleaner app experience.</p><button class="btn install-primary" type="button" data-action="${primaryAction}">${icon(primaryIcon)}${primaryLabel}</button><div class="install-divider"><span>OR</span></div><a class="btn install-browser" href="#/releases">Continue in Browser ${icon('arrow')}</a></section></main>`;
 }
 function home() {
-  return homePage({
+  // Signed in, Home has the same sidebar as the other pages.
+  const page = homePage({
     state,
     e,
     icon,
@@ -925,6 +926,7 @@ function home() {
       return toneIcon(type?.icon || 'documentation', type?.color || 'slate');
     },
   });
+  return state.member ? `<div class="layout">${homeSidebar()}${page}</div>` : page;
 }
 
 function artifactFrame(page, draft = false, full = false) {
@@ -2397,6 +2399,38 @@ function releaseRecords(publishedOnly = false) {
     });
 }
 /** One tree for the whole release area: platforms, the active platform's versions, upcoming. */
+/**
+ * Home's sidebar, like the other pages: Home, then each platform's release notes (and
+ * upcoming releases), then the library collections with how many documents each holds.
+ */
+function homeSidebar() {
+  const platforms = [
+    ...new Map(releaseRecords(true).map((r) => [r.project.id, r.project])).values(),
+  ].sort((a, b) => a.name.localeCompare(b.name));
+  const library = canEdit(state.member?.role) ? '#/workspace' : '#/browse';
+  const docs = state.published.filter((p) => !p.deleted_at && p.kind !== 'release');
+  const collections = state.types
+    .filter((t) => t.key !== 'release')
+    .map(
+      (t) =>
+        `<a class="sidelink" href="${library}?kind=${t.key}">${toneIcon(t.icon, t.color)}<span>${e(t.name)}</span><small>${docs.filter((p) => p.kind === t.key).length}</small></a>`,
+    )
+    .join('');
+  const upcoming =
+    state.member && (state.canUpcoming || canManageReleases(state.member?.role))
+      ? `<a class="sidelink" href="#/upcoming">${icon('clock')}<span>Upcoming releases</span></a>`
+      : '';
+  return `<aside class="sidebar home-sidebar" aria-label="Home"><a class="sidelink active" href="#/home" aria-current="page">${icon('grid')}<span>Home</span></a>${
+    platforms.length || upcoming
+      ? `<div class="rail-label">Release notes</div>${platforms
+          .map(
+            (p) =>
+              `<a class="sidelink" href="#/releases?project=${encodeURIComponent(p.slug || slugify(p.name))}">${icon(p.icon)}<span>${e(displayPlatformName(p.name))}</span></a>`,
+          )
+          .join('')}${upcoming}`
+      : ''
+  }${collections ? `<div class="rail-label">Library</div>${collections}` : ''}</aside>`;
+}
 function releaseSidebar({ projectId = '', pageId = '', upcomingActive = false } = {}) {
   const records = releaseRecords(true);
   const platforms = [
