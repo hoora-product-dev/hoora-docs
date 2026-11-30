@@ -15,6 +15,23 @@ export const settingsLinks = (member) => {
   ];
 };
 
+/**
+ * Profile: on phones, the Profile tab in the bottom bar opens this page instead of the
+ * avatar menu: who you are, your settings, the theme and sign out.
+ */
+export function profilePage({ state, e, icon, avatar, theme, role }) {
+  const member = state.member;
+  if (!member) return '';
+  const item = (inner, attrs, extra = '') =>
+    `<${attrs.startsWith('href') ? 'a' : 'button type="button"'} class="profile-item${extra}" ${attrs}>${inner}</${attrs.startsWith('href') ? 'a' : 'button'}>`;
+  const links = settingsLinks(member)
+    .map(([route, glyph, label]) =>
+      item(`${icon(glyph)}<span>${label}</span>${icon('chevron')}`, `href="#/${route}"`),
+    )
+    .join('');
+  return `<main id="main" class="settings-content profile-page"><section class="profile-card"><span class="user-avatar profile-avatar">${avatar}</span><div class="profile-identity"><h1>${e(String(member.name || member.email).replace(/\s+/g, ' '))}</h1><p>${e(member.email)}</p>${role ? `<span class="badge published">${e(role)}</span>` : ''}</div></section><nav class="profile-list" aria-label="Settings">${links}</nav><div class="profile-list">${item(`${icon(theme === 'dark' ? 'sun' : 'moon')}<span>${theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>`, 'data-action="theme"')}${item(`${icon('logout')}<span>Sign out</span>`, 'data-action="logout"', ' danger')}</div></main>`;
+}
+
 export function accountMenu({ state, e, icon, avatar, theme }) {
   const member = state.member;
   if (!member) return '';

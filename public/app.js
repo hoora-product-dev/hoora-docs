@@ -5,7 +5,7 @@ import { makerFeature } from './ui/maker.js';
 import { announceFeature } from './ui/announce.js';
 import { createFileCache } from './file-cache.js';
 import { createSearchService, searchResultsPage, bindSearchPage } from './search.js';
-import { accountMenu, settingsLinks } from './ui/account.js';
+import { accountMenu, profilePage, settingsLinks } from './ui/account.js';
 import { documentActions, editorMenu, bindEditorMenus } from './ui/editor-actions.js';
 import { pwaFeature } from './pwa.js';
 import { sourcesFeature } from './sources.js';
@@ -765,13 +765,20 @@ function footer() {
     return '';
   const area = primaryArea();
   const library = canEdit(state.member.role) ? '#/workspace' : '#/browse';
+  // Search lives on Home; the last tab is you: your profile and settings.
+  const profileArea = ['profile', ...settingsRoutes].includes(area);
   const tabs = [
-    ['#/home', 'grid', 'Home'],
-    ['#/releases', 'release', 'Releases'],
-    [library, 'book', 'Library'],
-    ['#/search', 'search', 'Search'],
+    ['#/home', icon('grid'), 'Home', area === 'home'],
+    ['#/releases', icon('release'), 'Releases', area === 'releases'],
+    [library, icon('book'), 'Library', area === 'library'],
+    [
+      '#/profile',
+      `<span class="tab-avatar user-avatar">${memberAvatar()}</span>`,
+      'Profile',
+      profileArea,
+    ],
   ];
-  return `<nav class="tabbar" aria-label="Primary">${tabs.map(([href, glyph, label]) => `<a href="${href}" class="${area === { Home: 'home', Releases: 'releases', Library: 'library', Search: 'search' }[label] ? 'active' : ''}">${icon(glyph)}<span>${label}</span></a>`).join('')}</nav>`;
+  return `<nav class="tabbar" aria-label="Primary">${tabs.map(([href, glyph, label, active]) => `<a href="${href}" class="${active ? 'active' : ''}"${active ? ' aria-current="page"' : ''}>${glyph}<span>${label}</span></a>`).join('')}</nav>`;
 }
 function sidebar(workspace = false) {
   const role = state.member?.role;
@@ -906,6 +913,18 @@ function home() {
     versionKey,
     date,
     link: (page) => publishedRoute(page, state.projects),
+    releaseIcon: (page) => {
+      const project = state.projects.find((item) => item.name === page.release_snapshot?.project);
+      return toneIcon(
+        project?.icon || page.release_snapshot?.project_icon || 'release',
+        project?.color || 'blue',
+      );
+    },
+    docIcon: (page) => {
+      const type = state.types.find((item) => item.key === page.kind);
+      return toneIcon(type?.icon || 'documentation', type?.color || 'slate');
+    },
+    assist: assistantAvatar(),
   });
 }
 
@@ -1171,6 +1190,7 @@ async function render() {
     'access',
     'folders',
     'account',
+    'profile',
     'preview',
     'notifications',
     'contributions',
@@ -1296,6 +1316,16 @@ async function render() {
         break;
       case 'account':
         view = await account();
+        break;
+      case 'profile':
+        view = profilePage({
+          state,
+          e,
+          icon,
+          avatar: memberAvatar(),
+          theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+          role: roleName(state.member.role),
+        });
         break;
       case 'browse':
         view = publicView(false);
@@ -2196,7 +2226,7 @@ document.addEventListener('click', async (ev) => {
       localStorage.setItem('hoora-theme', theme);
       b.innerHTML =
         icon(theme === 'dark' ? 'sun' : 'moon') +
-        (b.closest('.account-menu')
+        (b.closest('.account-menu, .profile-list')
           ? `<span>${theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>`
           : '');
     };

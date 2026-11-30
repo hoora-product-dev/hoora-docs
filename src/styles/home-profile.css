@@ -1,0 +1,215 @@
+/*
+ * Home rows, the search with Hoora Assist beside it, the Profile tab and the Profile page.
+ * Loaded last, so these are the final word for these parts.
+ */
+
+/* Home: each row is the icon, the name with its detail underneath, and an arrow. */
+body .home-list > a.home-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+.home-row .home-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.home-row .home-row-copy > span {
+  font-weight: 600;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+body .home-row .home-row-copy > small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+}
+.home-row > .icon:last-child {
+  color: var(--muted);
+}
+.home-row > .icon:last-child svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Home search: the search icon, the field, and Hoora Assist at the end. */
+.home-search {
+  padding-right: 6px;
+}
+body .home-search > .icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+}
+.home-assist {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 38px;
+  padding: 0 12px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-assist:hover {
+  border-color: var(--muted);
+}
+.home-assist .assistant-inline-avatar {
+  width: 28px;
+  height: 28px;
+}
+/* On Home, Hoora Assist sits in the search bar, so its floating button steps aside. */
+body:has(.home .home-assist) .assistant-shell > .assistant-trigger {
+  display: none;
+}
+
+/* Profile tab: the member's photo as the tab icon. */
+.tabbar .tab-avatar {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  overflow: hidden;
+  font-size: 9px;
+  font-weight: 700;
+  background: var(--raised);
+  color: var(--ink);
+}
+.tabbar .tab-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tabbar a.active .tab-avatar {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* Profile page. */
+.profile-page {
+  max-width: 560px;
+}
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--raised);
+  font-size: 18px;
+  font-weight: 700;
+}
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profile-identity {
+  min-width: 0;
+}
+.profile-identity h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+.profile-identity p {
+  margin: 2px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.profile-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.profile-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.profile-item:first-child {
+  border-top: 0;
+}
+.profile-item:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+.profile-item > span:not(.icon) {
+  flex: 1;
+}
+.profile-item > .icon {
+  color: var(--muted);
+}
+.profile-item.danger,
+.profile-item.danger > .icon {
+  color: var(--danger);
+}
+
+@media (max-width: 900px) {
+  /* Phones: the bell stays in the top bar; you are the Profile tab in the bottom bar. */
+  body:has(.tabbar) .topbar .account-menu {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Phones: a shorter greeting, so the search is right there. */
+  body .home {
+    padding-top: 24px;
+  }
+  body .home h1 {
+    margin-top: 8px;
+    font-size: 28px;
+    line-height: 1.15;
+  }
+  body .home-search {
+    margin-top: 18px;
+  }
+  body .home-list {
+    margin: 28px 0;
+  }
+  .home-assist span {
+    display: none;
+  }
+  .home-assist {
+    padding: 0 5px;
+  }
+}
