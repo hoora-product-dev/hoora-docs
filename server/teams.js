@@ -152,45 +152,35 @@ export function teamsCard(page, highlights, signers = releaseSigners(page)) {
         ? `[${plain(person.name)}](${teamsChat(person.email)})`
         : plain(person.name),
   );
+  // The header: the app and its version on the left, when it was released on the right (the
+  // date in green: it is new), both sides ending on the same line. Who it is from, Hoora
+  // Releases with its logo, Teams already shows above the card.
   const body = [
     columns([
-      column(
-        'auto',
-        [
-          {
-            type: 'Image',
-            url: SITE + '/hoora-mark.png',
-            altText: 'Hoora',
-            width: '28px',
-            height: '28px',
-            style: 'Person',
-          },
-        ],
-        { verticalContentAlignment: 'Center' },
-      ),
-      column('stretch', [text('Hoora', { weight: 'Bolder' })], {
-        verticalContentAlignment: 'Center',
-      }),
-      column('auto', [text('● Now live', { color: 'Good', weight: 'Bolder', size: 'Small' })], {
-        verticalContentAlignment: 'Center',
-      }),
+      column('stretch', [
+        // Labels on top at one size; the values under them.
+        text(facts.platform, { weight: 'Bolder' }),
+        text(facts.version || page.title, { size: 'Large', weight: 'Bolder', spacing: 'None' }),
+      ]),
+      ...(facts.released
+        ? [
+            column(
+              'auto',
+              [
+                text('Released', { isSubtle: true, horizontalAlignment: 'Right' }),
+                text(facts.released, {
+                  color: 'Good',
+                  weight: 'Bolder',
+                  size: 'Medium',
+                  horizontalAlignment: 'Right',
+                  spacing: 'None',
+                }),
+              ],
+              { verticalContentAlignment: 'Bottom' },
+            ),
+          ]
+        : []),
     ]),
-    text(facts.platform, { isSubtle: true, spacing: 'Large' }),
-    columns(
-      [
-        column('stretch', [
-          text(facts.version || page.title, { size: 'ExtraLarge', weight: 'Bolder' }),
-        ]),
-        ...(facts.released
-          ? [
-              column('auto', [text(facts.released, { isSubtle: true, size: 'Small' })], {
-                verticalContentAlignment: 'Bottom',
-              }),
-            ]
-          : []),
-      ],
-      { spacing: 'None' },
-    ),
   ];
   if (facts.points.length) {
     body.push(

@@ -263,14 +263,22 @@ test('Teams card says what the release email says, with links to the live site',
   assert.equal(card.type, 'AdaptiveCard');
   assert.equal(card.version, '1.4');
   const all = JSON.stringify(card);
-  for (const words of [
-    'Now live',
-    'Customer App',
-    'v5.13.0',
-    'What’s new',
-    'Change 1',
-    'Auto Care',
-  ])
+  // The header: platform and release date (in green), then the version. Hoora Releases
+  // already shows its name and logo above the card, so the card does not repeat them.
+  const [left, right] = card.body[0].columns;
+  assert.deepEqual(
+    left.items.map((item) => item.text),
+    ['Customer App', 'v5.13.0'],
+  );
+  assert.deepEqual(
+    right.items.map((item) => item.text),
+    ['Released', '25 Nov 2026'],
+  );
+  assert.equal(right.items[1].color, 'Good');
+  assert.equal(right.verticalContentAlignment, 'Bottom');
+  assert.ok(!all.includes('Live'));
+  assert.ok(!all.includes('hoora-mark.png'), 'No repeated logo');
+  for (const words of ['Customer App', 'v5.13.0', 'What’s new', 'Change 1', 'Auto Care'])
     assert.ok(all.includes(words), words);
   assert.ok(!all.includes('Change 5'), 'Four highlights, like the email');
   const actions = card.body
@@ -328,8 +336,8 @@ test('Teams card says what the release email says, with links to the live site',
   );
   assert.equal(signOff.horizontalAlignment, 'Center');
   assert.equal(signOff.separator, true);
-  // No photo: the only round image is the Hoora logo at the top.
-  assert.equal(all.match(/"style":"Person"/g).length, 1);
+  // No photo, and no round images at all: the logo comes from Hoora Releases itself.
+  assert.ok(!all.includes('"style":"Person"'));
   assert.ok(!all.includes('rahul-tripathi.jpg'));
   assert.match(teamsPreview(card), /text-align:center;[^>]*>From the desk of <a /);
   assert.ok(!all.includes('localhost'));
