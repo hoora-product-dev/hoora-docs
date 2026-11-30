@@ -163,7 +163,7 @@ try {
   console.log('PASS Search works with keyboard selection');
   await p.screenshot({ path: 'test-results/team-document.png' });
   await p.goto(base + '/workspace');
-  await p.getByRole('heading', { name: 'All documents', exact: true }).waitFor();
+  await p.getByRole('heading', { name: 'Library', exact: true }).waitFor();
   await p.screenshot({ path: 'test-results/library-desktop.png' });
   await p.getByRole('button', { name: 'Add link / PDF', exact: true }).click();
   await p

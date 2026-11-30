@@ -811,7 +811,7 @@ function sidebar(workspace = false) {
         `<a class="sidelink ${state.team === t.id ? 'active' : ''}" href="${base}?team=${e(t.slug)}">${icon('users')}<span>${e(t.name)}</span></a>`,
     )
     .join('');
-  return `<aside class="sidebar library-sidebar" aria-label="Navigation">${sectionNav('library', `<a class="sidelink ${!state.kind && !state.folder && !state.team ? 'active' : ''}" href="${base}">${icon('grid')}<span>All documents</span><small>${docs.length}</small></a>${collections}${teamLinks ? `<div class="rail-label">Teams</div>${teamLinks}` : ''}${folders ? `<div class="rail-label">Folders</div>${folders}` : ''}${workspace && canEdit(role) ? `<a class="sidelink my-contributions" href="#/contributions">${icon('edit')}<span>My contributions</span></a>` : ''}`)}</aside>`;
+  return `<aside class="sidebar library-sidebar" aria-label="Navigation">${sectionNav('library', `<a class="sidelink ${!state.kind && !state.folder && !state.team ? 'active' : ''}" href="${base}">${icon('grid')}<span>All</span><small>${docs.length}</small></a>${collections}${teamLinks ? `<div class="rail-label">Teams</div>${teamLinks}` : ''}${folders ? `<div class="rail-label">Folders</div>${folders}` : ''}${workspace && canEdit(role) ? `<a class="sidelink my-contributions" href="#/contributions">${icon('edit')}<span>My contributions</span></a>` : ''}`)}</aside>`;
 }
 
 function row(p, internal = false) {
@@ -854,7 +854,7 @@ function workspace() {
       ? state.folders.find((f) => f.id === state.folder)?.name
       : state.team
         ? state.teams.find((t) => t.id === state.team)?.name
-        : names[state.kind]) || 'All documents';
+        : names[state.kind]) || 'Library';
   return `<div class="layout">${sidebar(true)}<main id="main" class="library-content"><div class="view-heading library-heading"><div><h1>${e(title)}</h1></div>${levels.canCreate() ? `<div class="toolbar-actions"><a class="btn dark" href="#/new" aria-label="New document">${icon('plus')}<span>New<span class="wide-only"> document</span></span></a>${editorMenu(icon, `<button type="button" data-action="quick-asset">${icon('link')}<span>Add link or PDF</span></button><button type="button" data-action="import-document">${icon('upload')}<span>Import a file</span></button>`)}</div>` : ''}</div><div class="library-tools"><label class="search compact">${icon('search')}<input id="workspace-search" type="search" placeholder="Search this collection…" aria-label="Search workspace" value="${e(state.query)}"></label><select id="status-filter" aria-label="Filter by publication status"><option value="">All statuses</option><option value="draft" ${state.status === 'draft' ? 'selected' : ''}>Drafts</option><option value="published" ${state.status === 'published' ? 'selected' : ''}>Published</option></select></div><div class="document-table"><div id="document-list">${pages.map((p) => row(p, true)).join('') || empty('No documents here yet', 'Create a document or choose another collection.')}</div></div></main></div>`;
 }
 
@@ -2429,7 +2429,7 @@ function releaseRecords(publishedOnly = false) {
     });
 }
 /** One tree for the whole release area: platforms, the active platform's versions, upcoming. */
-/** What this browser remembers about the sidebar: folded sections, lists shown in full. */
+/** What this browser remembers about the sidebar: lists shown in full. */
 function railMemory(key) {
   try {
     return JSON.parse(localStorage.getItem('hoora-rail-' + key) || '[]');
@@ -2459,7 +2459,6 @@ document.addEventListener('click', (event) => {
     fold.setAttribute('aria-expanded', String(!folded));
     fold.setAttribute('aria-label', `${folded ? 'Show' : 'Hide'} ${label}`);
     fold.title = folded ? 'Show' : 'Hide';
-    railRemember('folded', fold.dataset.railFold, folded);
     return;
   }
   const more = event.target.closest('[data-rail-more]');
@@ -2479,7 +2478,6 @@ document.addEventListener('click', (event) => {
  */
 function sectionNav(active, inner = '') {
   const library = canEdit(state.member?.role) ? '#/workspace' : '#/browse';
-  const folded = railMemory('folded').includes(active);
   return [
     ['home', '#/home', 'grid', 'Home'],
     ['releases', '#/releases', 'release', 'Release notes'],
@@ -2487,7 +2485,7 @@ function sectionNav(active, inner = '') {
   ]
     .map(([key, href, glyph, label]) =>
       key === active && inner
-        ? `<div class="rail-group${folded ? ' folded' : ''}"><a class="sidelink section-link active open" href="${href}" aria-current="true">${icon(glyph)}<span>${label}</span></a><button type="button" class="section-toggle" data-rail-fold="${key}" aria-expanded="${!folded}" aria-label="${folded ? 'Show' : 'Hide'} ${label} links" title="${folded ? 'Show' : 'Hide'}">${icon('chevron')}</button><div class="rail-section">${inner}</div></div>`
+        ? `<div class="rail-group"><a class="sidelink section-link active open" href="${href}" aria-current="true">${icon(glyph)}<span>${label}</span></a><button type="button" class="section-toggle" data-rail-fold="${key}" aria-expanded="true" aria-label="Hide ${label} links" title="Hide">${icon('chevron')}</button><div class="rail-section">${inner}</div></div>`
         : `<a class="sidelink section-link ${key === active ? 'active' : ''}" href="${href}"${key === active ? ' aria-current="true"' : ''}>${icon(glyph)}<span>${label}</span></a>`,
     )
     .join('');
@@ -2720,8 +2718,8 @@ function publicView() {
   const docs = filterPages(state.published, state).filter((p) => p.kind !== 'release');
   const title = state.team
     ? state.teams.find((t) => t.id === state.team)?.name
-    : names[state.kind] || 'All documents';
-  return `<div class="layout">${sidebar(false)}<main id="main" class="library-content"><div class="view-heading"><div><h1>${e(title || 'All documents')}</h1></div></div><div class="library-tools"><label class="search compact"><span class="sr-only">Search documents</span>${icon('search')}<input id="public-search" type="search" value="${e(state.query)}" placeholder="Search documents…"></label></div><div id="document-list" class="document-table">${docs.map((p) => row(p)).join('') || empty('Nothing here yet', 'Documents shared with you will appear here.')}</div></main></div>`;
+    : names[state.kind] || 'Library';
+  return `<div class="layout">${sidebar(false)}<main id="main" class="library-content"><div class="view-heading"><div><h1>${e(title || 'Library')}</h1></div></div><div class="library-tools"><label class="search compact"><span class="sr-only">Search documents</span>${icon('search')}<input id="public-search" type="search" value="${e(state.query)}" placeholder="Search documents…"></label></div><div id="document-list" class="document-table">${docs.map((p) => row(p)).join('') || empty('Nothing here yet', 'Documents shared with you will appear here.')}</div></main></div>`;
 }
 function projectSectionSettings() {
   return `<section class="settings-section"><div class="section-heading"><div><h2>Application sections</h2><p>Choose reusable release sections for each application. Archived sections stay in older releases.</p></div></div>${state.projects
