@@ -534,7 +534,7 @@ test('The card is signed by the release publisher and writers, found in Hoora Do
     const card = log.messages[0].body.attachments[0].content;
     assert.equal(
       card.body.at(-1).text,
-      'From the desk of [Tom Sharma](https://teams.microsoft.com/l/chat/0/0?users=tom%40hoora.me), [Priya Rao](https://teams.microsoft.com/l/chat/0/0?users=priya%40hoora.me), Old Writer',
+      'From the desk of [Tom Sharma](https://teams.microsoft.com/l/chat/0/0?users=tom%40hoora.me&message=Admin%20Panel%20v5.13.0%3A%20), [Priya Rao](https://teams.microsoft.com/l/chat/0/0?users=priya%40hoora.me&message=Admin%20Panel%20v5.13.0%3A%20), Old Writer',
     );
     // Issues and feedback go to the publisher, who comes first.
     assert.ok(

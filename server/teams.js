@@ -126,12 +126,13 @@ export function teamsCard(page, highlights, signers = releaseSigners(page)) {
   const { store, author } = facts;
   const release = `${facts.platform} ${facts.version}`.replace(/\s+/g, ' ').trim();
   const lead = signers.find((person) => person.email) || RAHUL;
-  // Rahul's name opens his profile; every other name opens a Teams chat with that person.
+  // Rahul's name opens his profile; every other name opens a Teams chat with that person, the
+  // release already typed in ("Customer App v5.13.0: "), so they know which one it is about.
   const signature = signers.map((person) =>
     same(person, RAHUL)
       ? `[${person.name}](${author.url})`
       : person.email
-        ? `[${plain(person.name)}](${teamsChat(person.email)})`
+        ? `[${plain(person.name)}](${teamsChat(person.email, `${release}: `)})`
         : plain(person.name),
   );
   // The header: the app and its version on the left, when it was released on the right (the

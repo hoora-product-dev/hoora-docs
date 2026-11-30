@@ -332,7 +332,7 @@ test('Teams card says what the release email says, with links to the live site',
   // Rahul's name opens his profile; Deepkumar's opens a Teams chat with him.
   assert.equal(
     signOff.text,
-    'From the desk of [Rahul Tripathi](https://rahul-tripathi.web.app/), [Deepkumar Mahajan](https://teams.microsoft.com/l/chat/0/0?users=deep%40hoora.me)',
+    'From the desk of [Rahul Tripathi](https://rahul-tripathi.web.app/), [Deepkumar Mahajan](https://teams.microsoft.com/l/chat/0/0?users=deep%40hoora.me&message=Customer%20App%20v5.13.0%3A%20)',
   );
   assert.equal(signOff.horizontalAlignment, 'Center');
   assert.equal(signOff.separator, true);
@@ -491,13 +491,13 @@ test('Teams sign-off: Rahul and Deepkumar on Customer App and Hoora on Web, plus
     const alone = teamsCard(page, null, releaseSigners(page));
     assert.equal(
       signOffOf(alone),
-      'From the desk of [Rahul Tripathi](https://rahul-tripathi.web.app/), [Deepkumar Mahajan](https://teams.microsoft.com/l/chat/0/0?users=deep%40hoora.me)',
+      `From the desk of [Rahul Tripathi](https://rahul-tripathi.web.app/), [Deepkumar Mahajan](https://teams.microsoft.com/l/chat/0/0?users=deep%40hoora.me&message=${encodeURIComponent(project + ' v5.13.0: ')})`,
       project,
     );
     const shared = teamsCard(page, null, releaseSigners(page, [tom, rahul]));
     assert.match(
       signOffOf(shared),
-      /^From the desk of \[Rahul Tripathi\]\([^)]+\), \[Deepkumar Mahajan\]\([^)]+\), \[Tom Sharma\]\(https:\/\/teams\.microsoft\.com\/l\/chat\/0\/0\?users=tom%40hoora\.me\)$/,
+      /^From the desk of \[Rahul Tripathi\]\([^)]+\), \[Deepkumar Mahajan\]\([^)]+\), \[Tom Sharma\]\(https:\/\/teams\.microsoft\.com\/l\/chat\/0\/0\?users=tom%40hoora\.me&message=[^)]+\)$/,
     );
     // Issues and feedback go to Rahul.
     assert.equal(chatOf(shared), 'rahul@hoora.me');
@@ -511,7 +511,7 @@ test('Teams sign-off on other platforms: publisher and writers, Rahul first when
   const team = teamsCard(page, null, releaseSigners(page, [tom, priya, tom]));
   assert.equal(
     signOffOf(team),
-    'From the desk of [Tom Sharma](https://teams.microsoft.com/l/chat/0/0?users=tom%40hoora.me), [Priya Rao](https://teams.microsoft.com/l/chat/0/0?users=priya%40hoora.me)',
+    'From the desk of [Tom Sharma](https://teams.microsoft.com/l/chat/0/0?users=tom%40hoora.me&message=Admin%20Panel%20v5.13.0%3A%20), [Priya Rao](https://teams.microsoft.com/l/chat/0/0?users=priya%40hoora.me&message=Admin%20Panel%20v5.13.0%3A%20)',
   );
   // Issues and feedback go to the first person, with the release typed in.
   assert.equal(chatOf(team), 'tom@hoora.me');
