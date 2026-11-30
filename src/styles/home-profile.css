@@ -63,22 +63,38 @@ body .home-list > a.home-row .home-row-copy > small {
   height: 18px;
 }
 
-/* The end of a page: "Help improve Hoora Releases" as a small card with an icon. */
+/*
+ * The end of a page: the app card and "Help improve Hoora Releases" as one matching pair,
+ * side by side on wide screens and stacked on phones. In the installed app only the second
+ * shows.
+ */
+body .page-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 12px;
+}
+body .page-end > .install-nudge,
+body .page-end > .maker-credit {
+  flex: 1 1 300px;
+  max-width: 400px;
+  min-height: 60px;
+  margin: 0;
+}
 body .maker-credit {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  max-width: 420px;
   padding: 10px 12px;
-  border: 1px dashed var(--line);
+  border: 1px solid var(--line);
   border-radius: var(--panel-radius);
-  background: transparent;
+  background: var(--surface);
   color: var(--ink);
   text-align: left;
 }
 body .maker-credit:hover {
-  border-style: solid;
   background: var(--raised);
   color: var(--ink);
 }
@@ -93,6 +109,7 @@ body .maker-credit:hover span {
   flex: none;
   border-radius: 8px;
   background: var(--raised);
+  color: var(--ink);
 }
 .maker-credit-copy {
   display: grid;
