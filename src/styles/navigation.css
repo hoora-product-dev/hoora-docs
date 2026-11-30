@@ -32,18 +32,27 @@ body.rail-collapsed {
 .topbar nav a {
   color: var(--muted);
 }
+/* The product: the Hoora Releases app icon (the same red icon as in Teams) and its name. */
 .product-brand {
   display: flex;
   align-items: center;
+  gap: 10px;
   flex: none;
   background: transparent;
   padding: 0;
+  color: var(--ink);
 }
-.product-brand img {
-  width: 120px;
-  height: auto;
-  max-height: 34px;
-  object-fit: contain;
+.product-brand .brand-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  flex: none;
+}
+.product-brand .brand-name {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 .logo-dark {
   display: none;
@@ -93,9 +102,10 @@ body.rail-collapsed {
   color: var(--ink);
 }
 .rail-brand .rail-product-name {
-  font-size: 13px;
-  font-weight: 550;
-  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
   white-space: nowrap;
 }
 .rail-toggle {
@@ -322,8 +332,8 @@ body.rail-collapsed {
   .has-rail .topbar .product-brand {
     margin-left: -2px;
   }
-  .topbar .product-brand img {
-    width: 88px;
-    max-height: 25px;
+  .topbar .product-brand .brand-icon {
+    width: 26px;
+    height: 26px;
   }
 }

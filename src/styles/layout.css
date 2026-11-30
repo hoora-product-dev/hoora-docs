@@ -50,9 +50,10 @@ body .topbar {
   padding: 0;
 }
 .rail-brand img.rail-logo {
-  width: 108px;
-  max-height: 32px;
-  object-fit: contain;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  flex: none;
 }
 .navigation-backdrop {
   display: none;
@@ -283,9 +284,9 @@ body .home {
   .has-rail .topbar .product-brand {
     display: flex;
   }
-  .topbar .product-brand img {
-    width: 112px;
-    max-height: 32px;
+  .topbar .product-brand .brand-icon {
+    width: 28px;
+    height: 28px;
   }
   .topbar-left,
   .topbar-right {

@@ -54,7 +54,7 @@ export function pwaFeature({ appApi, getToken, toast }) {
   async function enable() {
     if (!('PushManager' in window) || !('Notification' in window))
       throw Error(
-        'Browser notifications are unavailable. On iPhone, install Hoora Docs on the Home Screen first.',
+        'Browser notifications are unavailable. On iPhone, install Hoora Releases on the Home Screen first.',
       );
     const permission = await Notification.requestPermission();
     if (permission !== 'granted')
@@ -98,7 +98,7 @@ export function pwaFeature({ appApi, getToken, toast }) {
   /**
    * Once a day per account: an installed copy confirms it is still in use, and this
    * browser's notification subscription is refreshed, or removed if permission was revoked.
-   * Devices that stop opening Hoora Docs leave the counts after 30 days.
+   * Devices that stop opening Hoora Releases leave the counts after 30 days.
    */
   async function sync(memberId) {
     const key = `hoora-device-sync:${memberId}`;

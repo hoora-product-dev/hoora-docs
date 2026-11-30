@@ -15,7 +15,7 @@ try {
     errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base + '/releases');
-  await page.getByRole('heading', { name: 'Continue to Hoora Docs', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Continue to Hoora Releases', exact: true }).waitFor();
   console.log('PASS Anonymous release routes require Hoora Microsoft sign-in');
   const releaseLink = '/release-notes/5.6.0/customer-app';
   const metadata = await page.request.get(base + releaseLink);
@@ -25,7 +25,7 @@ try {
   console.log('PASS Release metadata does not disclose organization-only content');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + '/releases');
-  await page.getByRole('heading', { name: 'Continue to Hoora Docs', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Continue to Hoora Releases', exact: true }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.screenshot({ path: 'test-results/production-mobile.png' });
   const manifest = await (await page.request.get(base + '/manifest.webmanifest')).json();
@@ -38,7 +38,7 @@ try {
   assert.equal((await page.request.get(base + '/styles.css')).status(), 404);
   console.log('PASS Production app files, anonymous API denial and removed legacy stylesheet');
   await page.goto(base + '/docs/non-public-private-test');
-  await page.getByRole('heading', { name: 'Continue to Hoora Docs', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Continue to Hoora Releases', exact: true }).waitFor();
   console.log('PASS Direct private URL opens the company sign-in gate');
   assert.deepEqual(errors, []);
   await page.goto(base + '/login');

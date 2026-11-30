@@ -23,7 +23,9 @@ export default async function handler(req, res) {
         Buffer.from(req.headers.authorization.slice(7).split('.')[1], 'base64url').toString(),
       );
       if (!member.microsoft_subject || !claims.amr?.some((x) => x.method === 'oauth'))
-        throw new Error('Verify your Microsoft account before creating your Hoora Docs password.');
+        throw new Error(
+          'Verify your Microsoft account before creating your Hoora Releases password.',
+        );
     }
     // Supabase verifies the session. Never store plaintext passwords in profiles.
     await call('/auth/v1/user', {

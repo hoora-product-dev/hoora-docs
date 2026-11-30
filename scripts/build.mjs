@@ -64,4 +64,4 @@ if (!page.includes('/assets/app-') || !page.includes('/assets/ui-'))
   throw new Error('The page could not be pointed at the fingerprinted app files.');
 await writeFile('dist/index.html', page);
 console.log(`App code: /${appFile.replace(/^dist\//, '')} and /${cssFile.replace(/^dist\//, '')}`);
-console.log('Hoora Docs built. Only the public Supabase key is included in browser assets.');
+console.log('Hoora Releases built. Only the public Supabase key is included in browser assets.');

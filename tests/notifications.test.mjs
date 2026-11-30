@@ -74,7 +74,7 @@ test('Announcement template escapes contributor content and includes the public 
   assert.match(mail.html, /https:\/\/release.hoora.in\/docs\/demo-release/);
   assert.match(mail.html, /Rahul Tripathi/);
   assert.match(mail.html, /View release notes/);
-  assert.match(mail.html, /Install Hoora Docs/);
+  assert.match(mail.html, /Install Hoora Releases/);
   assert.match(mail.html, /Product &amp; Tech teams<\/span>/, 'Two teams working together');
   assert.match(mail.html, /Shipped by the/);
   // The footer: "From the desk of Rahul Tripathi", the name linked to his profile.
@@ -82,7 +82,7 @@ test('Announcement template escapes contributor content and includes the public 
     mail.html,
     /class="foot"[^>]*>From the desk of <a href="https:\/\/rahul-tripathi\.web\.app\/"[^>]*>Rahul Tripathi<\/a><\/td>/,
   );
-  assert.ok(!/Sent with|Hoora Docs<\/a> by|Curated|On behalf of/.test(mail.html));
+  assert.ok(!/Sent with|Hoora Releases<\/a> by|Curated|On behalf of/.test(mail.html));
   assert.match(mail.text, /\n\nFrom the desk of Rahul Tripathi$/);
   assert.ok(!mail.html.includes('Reply to this email'));
   assert.ok(!mail.body.includes('display:none'), 'The copy has no hidden preview text');
@@ -288,7 +288,7 @@ test('Teams card says what the release email says, with links to the live site',
     actions.map((action) => [action.title, action.url]),
     [
       ['View all 6 changes', 'https://release.hoora.in/release-notes/5.13.0/customer-app'],
-      ['Install Hoora Docs', 'https://release.hoora.in/install'],
+      ['Install Hoora Releases', 'https://release.hoora.in/install'],
     ],
   );
   assert.equal(actions[0].style, 'positive', 'The release notes button stands out');
@@ -525,7 +525,7 @@ test('Teams sign-off on other platforms: publisher and writers, Rahul first when
   assert.equal(chatOf(withRahul), 'rahul@hoora.me');
   assert.ok(!signOffOf(withRahul).includes('Deepkumar'), 'Deepkumar signs only his platforms');
 
-  // A writer without a Hoora Docs account keeps their name, without a link.
+  // A writer without a Hoora Releases account keeps their name, without a link.
   const old = teamsCard(page, null, releaseSigners(page, [{ name: 'Old [Writer]' }, tom]));
   assert.match(signOffOf(old), /^From the desk of Old Writer, \[Tom Sharma\]/);
   assert.equal(chatOf(old), 'tom@hoora.me');

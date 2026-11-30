@@ -522,6 +522,7 @@ textarea {
 }
 .onboarding-card > img {
   margin-bottom: 20px;
+  border-radius: 10px;
 }
 .onboarding-card > .badge {
   display: table;

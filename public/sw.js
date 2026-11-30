@@ -7,7 +7,7 @@ self.addEventListener('fetch', (event) => {
       fetch(event.request).catch(
         () =>
           new Response(
-            '<!doctype html><title>Hoora Docs · Offline</title><meta name="viewport" content="width=device-width"><main style="font:16px system-ui;max-width:480px;margin:15vh auto;padding:24px"><h1>You’re offline</h1><p>Connect to the internet to open your team’s knowledge securely.</p><a href="/app">Try again</a></main>',
+            '<!doctype html><title>Hoora Releases · Offline</title><meta name="viewport" content="width=device-width"><main style="font:16px system-ui;max-width:480px;margin:15vh auto;padding:24px"><h1>You’re offline</h1><p>Connect to the internet to open your team’s knowledge securely.</p><a href="/app">Try again</a></main>',
             { headers: { 'Content-Type': 'text/html;charset=utf-8' } },
           ),
       ),
@@ -21,8 +21,8 @@ self.addEventListener('push', (event) => {
     data = {};
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Hoora Docs', {
-      body: data.body || 'Open Hoora Docs for the latest updates.',
+    self.registration.showNotification(data.title || 'Hoora Releases', {
+      body: data.body || 'Open Hoora Releases for the latest updates.',
       icon: '/app-icon-192.png',
       badge: '/app-icon-192.png',
       tag: data.tag || 'hoora-update',

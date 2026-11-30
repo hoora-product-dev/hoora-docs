@@ -507,7 +507,7 @@ test('Product Team managers can send; other members cannot and do not see the bu
   }
 });
 
-test('The card is signed by the release publisher and writers, found in Hoora Docs', async () => {
+test('The card is signed by the release publisher and writers, found in Hoora Releases', async () => {
   const original = fetch;
   try {
     const log = world({

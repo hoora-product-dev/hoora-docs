@@ -28,7 +28,7 @@
   display: block;
   width: 48px;
   height: 48px;
-  object-fit: contain;
+  border-radius: 11px;
 }
 .install-card h1 {
   margin: 0;

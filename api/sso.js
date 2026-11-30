@@ -66,12 +66,12 @@ export default async function handler(req, res) {
     );
     if (blocked.length)
       return res.status(403).json({
-        error: 'Your access has been removed. Contact a Hoora Docs administrator.',
+        error: 'Your access has been removed. Contact a Hoora Releases administrator.',
       });
     let members = await call(`/rest/v1/docs_members?id=eq.${user.id}&select=*`);
     if (members.length && !members[0].active)
       return res.status(403).json({
-        error: 'Your account is disabled. Contact a Hoora Docs administrator.',
+        error: 'Your account is disabled. Contact a Hoora Releases administrator.',
       });
     const bootstrapAdmin =
       accountEmail === microsoftEmail &&

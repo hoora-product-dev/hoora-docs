@@ -10,7 +10,7 @@ import { serverClient } from '../server/supabase.js';
 
 const slugShape = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const versionShape = /^\d+(?:\.\d+){0,3}(?:-[a-z0-9.-]+)?$/i;
-const site = 'Hoora Docs';
+const site = 'Hoora Releases';
 const escapeHtml = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -40,10 +40,10 @@ const stamp = (value) => (value ? Math.floor(new Date(value).getTime() / 1000).t
 
 const homeCard = {
   image: { kind: 'home' },
-  eyebrow: 'Hoora Docs',
+  eyebrow: 'Hoora Releases',
   title: 'Release notes, SOPs and team documentation',
   meta: 'Sign in with your Hoora Microsoft account',
-  pageTitle: 'Hoora Docs',
+  pageTitle: 'Hoora Releases',
   description:
     'Release notes, SOPs and team documentation for Hoora. Sign in with your Hoora Microsoft account.',
 };
@@ -69,7 +69,7 @@ export function releaseCard({ platform, version, publishedAt, entries = [] }) {
     meta: facts.join(' · '),
     chips: verticals,
     pageTitle: `${platform} v${version} · Release notes`,
-    description: `${facts.join(' · ')}${verticals.length ? ` across ${list(verticals)}` : ''}. Sign in to Hoora Docs to read the full notes.`,
+    description: `${facts.join(' · ')}${verticals.length ? ` across ${list(verticals)}` : ''}. Sign in to Hoora Releases to read the full notes.`,
   };
 }
 
@@ -118,7 +118,7 @@ async function describe(call, target) {
         eyebrow: 'Shared document',
         title: 'A document was shared with you',
         meta: 'Restricted access · Sign in with your Hoora account to open it',
-        pageTitle: 'Shared document · Hoora Docs',
+        pageTitle: 'Shared document · Hoora Releases',
         description: 'This document is restricted. Sign in with your Hoora account to open it.',
         path,
         image: { kind: type, slug, v: stamp(page.updated_at) },
@@ -137,7 +137,7 @@ async function describe(call, target) {
       title: clip(page.title, 90),
       summary: clip(page.summary, 150),
       meta: `Updated ${day(page.updated_at || page.published_at)}`,
-      pageTitle: `${clip(page.title, 70)} · Hoora Docs`,
+      pageTitle: `${clip(page.title, 70)} · Hoora Releases`,
       description: clip(`${label}. ${page.summary || ''}`, 200),
       path,
       image: { kind: type, slug, v: stamp(page.updated_at) },
@@ -155,7 +155,7 @@ async function describe(call, target) {
         eyebrow: 'Upcoming release',
         title: 'An upcoming release was shared with you',
         meta: 'Sign in with your Hoora account to view it',
-        pageTitle: 'Upcoming release · Hoora Docs',
+        pageTitle: 'Upcoming release · Hoora Releases',
         description: 'Sign in with your Hoora account to view this upcoming release.',
         path,
         image,
@@ -168,7 +168,7 @@ async function describe(call, target) {
       headline: release.version ? `v${release.version}` : clip(release.title, 40),
       meta: `${planned} · Tickets from Jira`,
       pageTitle: `${release.title} · Upcoming release`,
-      description: `${planned}. See the tickets in this release on Hoora Docs.`,
+      description: `${planned}. See the tickets in this release on Hoora Releases.`,
       path,
       image,
     };
@@ -186,7 +186,7 @@ const pages = {
     path: '/upcoming',
   },
   install: {
-    eyebrow: 'Install Hoora Docs',
+    eyebrow: 'Install Hoora Releases',
     title: 'Release notes and SOPs, one tap away',
     meta: 'iPhone, Android and desktop · Alerts when updates ship',
     path: '/install',
@@ -218,7 +218,7 @@ async function pageCard(call, { page, project }) {
         meta: latest
           ? `Latest release · ${day(latest.published_at)} · ${plural(shown.length, 'version')}`
           : 'No releases published yet',
-        pageTitle: `${platform.name} release notes · Hoora Docs`,
+        pageTitle: `${platform.name} release notes · Hoora Releases`,
         description: latest
           ? `Latest: ${platform.name} v${latest.version}, released ${day(latest.published_at)}. Every version and what changed.`
           : `Release notes for ${platform.name}.`,
@@ -232,7 +232,7 @@ async function pageCard(call, { page, project }) {
         ? `Latest: ${latest.project} v${latest.version} · ${day(latest.published_at)}`
         : 'Every platform, every version',
       chips: projects.map((p) => p.name),
-      pageTitle: 'Release notes · Hoora Docs',
+      pageTitle: 'Release notes · Hoora Releases',
       description: `Release notes for ${list(projects.map((p) => p.name))}.${latest ? ` Latest: ${latest.project} v${latest.version}.` : ''}`,
       path: '/releases',
       image,
@@ -242,7 +242,7 @@ async function pageCard(call, { page, project }) {
   if (!card) return homeCard;
   return {
     ...card,
-    pageTitle: `${card.eyebrow} · Hoora Docs`,
+    pageTitle: `${card.eyebrow} · Hoora Releases`,
     description: `${card.title}. ${card.meta}.`,
     image: { kind: 'page', page },
   };
@@ -262,7 +262,7 @@ async function loadAssets() {
     readFile(new URL('../public/loader/plus-jakarta-sans-500.ttf', import.meta.url)),
     readFile(new URL('../public/loader/plus-jakarta-sans-700.ttf', import.meta.url)),
     readFile(new URL('../public/loader/plus-jakarta-sans-800.ttf', import.meta.url)),
-    readFile(new URL('../public/hoora-mark.png', import.meta.url)),
+    readFile(new URL('../public/app-icon-192.png', import.meta.url)),
   ]).then(([medium, bold, extra, mark]) => ({
     fonts: [
       { name: 'Jakarta', data: medium, weight: 500, style: 'normal' },
@@ -276,7 +276,8 @@ async function loadAssets() {
 
 const ink = '#F5F5F4';
 const muted = '#A8A29E';
-const yellow = '#FFD60A';
+// The accent of Hoora Releases: the red of its app icon.
+const accent = '#FF3B30';
 
 /** The 1200 × 630 preview image: brand, what it is, and a few facts. */
 export function cardElement(card, mark, path) {
@@ -309,13 +310,13 @@ export function cardElement(card, mark, path) {
     h(
       'div',
       { style: { display: 'flex', alignItems: 'center', gap: 18 } },
-      h('img', { src: mark, width: 60, height: 60, style: { borderRadius: 30 } }),
+      h('img', { src: mark, width: 60, height: 60, style: { borderRadius: 14 } }),
       h('div', { style: { fontSize: 30, fontWeight: 700, letterSpacing: -0.4 } }, site),
     ),
     h(
       'div',
       { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
-      h('div', { style: { fontSize: 28, fontWeight: 700, color: yellow } }, card.eyebrow),
+      h('div', { style: { fontSize: 28, fontWeight: 700, color: accent } }, card.eyebrow),
       h(
         'div',
         {
@@ -467,7 +468,7 @@ export default async function handler(req, res) {
   try {
     html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
   } catch {
-    return res.status(503).send('Hoora Docs is temporarily unavailable.');
+    return res.status(503).send('Hoora Releases is temporarily unavailable.');
   }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');

@@ -7,7 +7,7 @@ const service = serverClient(),
   url = process.env.SUPABASE_URL,
   key = process.env.SUPABASE_ANON_KEY;
 if (!url.includes('jrjkxddjwcphdmjeqyfq.'))
-  throw Error('This test is restricted to the Hoora Docs project.');
+  throw Error('This test is restricted to the Hoora Releases project.');
 const users = [],
   pages = [],
   teams = [],

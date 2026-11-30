@@ -52,7 +52,7 @@ export function upcomingFeature({ state, appApi, e, icon, dialog, modal, toast, 
     try {
       const { ticket } = await api({ action: 'ticket', id: current.id, key });
       if (generation !== request) return '';
-      document.title = ticket.key + ' · ' + ticket.title + ' — Hoora Docs';
+      document.title = ticket.key + ' · ' + ticket.title + ' — Hoora Releases';
       const facts = [
         ['Status', ticket.status],
         ['Type', ticket.type],
@@ -116,7 +116,7 @@ export function upcomingFeature({ state, appApi, e, icon, dialog, modal, toast, 
     if (screen.settings) return settingsPage(current);
     if (screen.ticket) return ticketPage(screen.ticket, generation);
     const release = current;
-    document.title = release.title + ' · ' + release.version + ' — Upcoming — Hoora Docs';
+    document.title = release.title + ' · ' + release.version + ' — Upcoming — Hoora Releases';
     let content;
     try {
       const result = await api({ action: 'tickets', id: release.id });
@@ -273,7 +273,7 @@ export function upcomingFeature({ state, appApi, e, icon, dialog, modal, toast, 
     if (!canManage || !release) return;
     if (action === 'delete') {
       dialog(
-        `<h2>Delete upcoming release?</h2><p>${e(release.title)} will be removed from Hoora Docs. Jira tickets will be kept.</p><p id="upcoming-delete-error" class="error" role="alert"></p><div class="dialog-actions"><button class="btn outline" data-upcoming="cancel">Cancel</button><button class="btn danger" data-upcoming="confirm-delete" data-id="${e(id)}">Delete release</button></div>`,
+        `<h2>Delete upcoming release?</h2><p>${e(release.title)} will be removed from Hoora Releases. Jira tickets will be kept.</p><p id="upcoming-delete-error" class="error" role="alert"></p><div class="dialog-actions"><button class="btn outline" data-upcoming="cancel">Cancel</button><button class="btn danger" data-upcoming="confirm-delete" data-id="${e(id)}">Delete release</button></div>`,
       );
       return;
     }

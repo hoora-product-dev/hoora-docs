@@ -170,7 +170,7 @@ function setAssistantMood(name, holdFor = 0) {
  */
 function startWorkingMoods() {
   const steps = [
-    [0, 'thinking', 'Searching Hoora Docs'],
+    [0, 'thinking', 'Searching Hoora Releases'],
     [2500, 'smug', 'Reading what I found'],
     [5000, 'thinking', 'Writing your answer'],
     [9000, 'unsure', 'Taking a little longer'],
@@ -222,7 +222,7 @@ function assistantUI() {
     ? assistantMessages
         .map((m) => {
           if (m.thinking)
-            return `<div class="assistant-message assistant thinking" role="status" aria-live="polite">${assistantAvatar('thinking-avatar')}<span class="assistant-working"><span class="assistant-working-label">Searching Hoora Docs<span class="assistant-thinking-dots" aria-hidden="true"></span></span></span></div>`;
+            return `<div class="assistant-message assistant thinking" role="status" aria-live="polite">${assistantAvatar('thinking-avatar')}<span class="assistant-working"><span class="assistant-working-label">Searching Hoora Releases<span class="assistant-thinking-dots" aria-hidden="true"></span></span></span></div>`;
           const sources = m.sources?.length
             ? `<nav class="assistant-actions" aria-label="Related documentation"><span class="assistant-actions-label">Sources</span>${m.sources.map((s) => `<a class="assistant-action" href="${e(s.url)}">${icon('book')}<span>[${s.number}] ${e(s.title)}</span>${icon('chevron')}</a>`).join('')}</nav>`
             : '';
@@ -437,7 +437,9 @@ async function getToken() {
 const REQUEST_TIMEOUT = 20000;
 const timedOut = (error) =>
   error?.name === 'TimeoutError' || error?.name === 'AbortError'
-    ? new Error('Hoora Docs is taking too long to respond. Check your connection and try again.')
+    ? new Error(
+        'Hoora Releases is taking too long to respond. Check your connection and try again.',
+      )
     : error;
 async function api(path, { method = 'GET', body, headers = {}, authRetry = 0 } = {}) {
   // Any change to the data means the cached workspace must be read again.
@@ -662,9 +664,9 @@ function header() {
   const unread = state.unreadNoticeCount;
   const bell = `<a class="iconbtn notification-bell" href="#/notifications" aria-label="Notifications${unread ? `, ${unread} unread` : ''}">${icon('bell')}${unread ? `<span class="notification-count" aria-hidden="true">${unread > 99 ? '99+' : unread}</span>` : ''}</a>`;
   const right = signedIn
-    ? `${['home', 'search'].includes(area) ? '' : `<a class="topbar-search" href="#/search" aria-label="Search Hoora Docs">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></a>`}${bell}${accountMenu({ state, e, icon, avatar: memberAvatar(), theme })}`
+    ? `${['home', 'search'].includes(area) ? '' : `<a class="topbar-search" href="#/search" aria-label="Search Hoora Releases">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></a>`}${bell}${accountMenu({ state, e, icon, avatar: memberAvatar(), theme })}`
     : `<button class="iconbtn" data-action="theme" aria-label="Switch light or dark theme">${icon(theme === 'dark' ? 'sun' : 'moon')}</button>${!state.member && !auth ? '<a class="btn dark" data-header-login href="#/login">Sign in</a>' : ''}`;
-  return `<header class="topbar"><div class="topbar-left">${!auth && !native ? `<button class="iconbtn mobile-menu" data-action="menu" aria-label="Open section navigation">${icon('menu')}</button>` : ''}<a class="product-brand" href="#/home"><img class="logo-light" src="/hoora-light.png" alt="Hoora"><img class="logo-dark" src="/hoora-dark.png" alt="Hoora"></a>${primary}</div><div class="topbar-right">${right}</div></header>`;
+  return `<header class="topbar"><div class="topbar-left">${!auth && !native ? `<button class="iconbtn mobile-menu" data-action="menu" aria-label="Open section navigation">${icon('menu')}</button>` : ''}<a class="product-brand" href="#/home" aria-label="Hoora Releases home"><img class="brand-icon" src="/app-icon-192.png" alt="" width="28" height="28"><span class="brand-name">Hoora Releases</span></a>${primary}</div><div class="topbar-right">${right}</div></header>`;
 }
 function enhanceRail() {
   navigation.prepare();
@@ -676,11 +678,9 @@ function enhanceRail() {
   }
   const pinned = localStorage.getItem('hoora-rail-pinned') !== 'false';
   document.body.classList.toggle('rail-collapsed', !pinned);
-  const railLogo =
-    document.documentElement.dataset.theme === 'dark' ? '/hoora-dark.png' : '/hoora-light.png';
   rail.insertAdjacentHTML(
     'afterbegin',
-    `<div class="rail-brand"><a href="#/home" aria-label="Hoora Docs home"><img class="rail-logo" src="${railLogo}" alt="Hoora"><span class="rail-product-name">Docs</span></a><button type="button" class="iconbtn rail-toggle" data-action="rail-toggle" aria-label="${pinned ? 'Allow sidebar to collapse' : 'Keep sidebar expanded'}" title="${pinned ? 'Allow sidebar to collapse' : 'Keep sidebar expanded'}">${icon(pinned ? 'panelClose' : 'panelOpen')}</button></div>`,
+    `<div class="rail-brand"><a href="#/home" aria-label="Hoora Releases home"><img class="rail-logo" src="/app-icon-192.png" alt="" width="28" height="28"><span class="rail-product-name">Hoora Releases</span></a><button type="button" class="iconbtn rail-toggle" data-action="rail-toggle" aria-label="${pinned ? 'Allow sidebar to collapse' : 'Keep sidebar expanded'}" title="${pinned ? 'Allow sidebar to collapse' : 'Keep sidebar expanded'}">${icon(pinned ? 'panelClose' : 'panelOpen')}</button></div>`,
   );
   if (!document.documentElement.dataset.railPointerListener) {
     document.documentElement.dataset.railPointerListener = 'true';
@@ -828,7 +828,7 @@ function empty(title, text, action = '') {
   return `<div class="empty">${icon('book')}<h3>${e(title)}</h3><p>${e(text)}</p>${action}</div>`;
 }
 function adminAccessGate(resource = 'This area') {
-  return `<main id="main" class="settings-content"><div class="access-gate">${icon('lock')}<h1>Administrator access required</h1><p>${e(resource)} is only available to Hoora Docs administrators.</p><div class="access-gate-actions"><a class="btn outline" href="#/account">Your account</a><a class="btn text" href="#/home">Home</a></div></div></main>`;
+  return `<main id="main" class="settings-content"><div class="access-gate">${icon('lock')}<h1>Administrator access required</h1><p>${e(resource)} is only available to Hoora Releases administrators.</p><div class="access-gate-actions"><a class="btn outline" href="#/account">Your account</a><a class="btn text" href="#/home">Home</a></div></div></main>`;
 }
 function workspace() {
   const pages = filterPages(state.pages, state)
@@ -856,7 +856,7 @@ function login() {
     icon('microsoft') +
     'Continue with Microsoft</button>';
   return (
-    '<main id="main" class="signin-page"><div class="signin-card"><h1>Continue to Hoora Docs</h1><section id="login-methods"><button class="btn microsoft" type="button" data-action="microsoft-login">' +
+    '<main id="main" class="signin-page"><div class="signin-card"><h1>Continue to Hoora Releases</h1><section id="login-methods"><button class="btn microsoft" type="button" data-action="microsoft-login">' +
     icon('microsoft') +
     'Continue with Microsoft</button><div class="signin-divider">or</div><button class="btn email-choice" type="button" data-action="email-login">Continue with email</button><p class="signin-note">First time here? Use Microsoft.</p></section><form id="login-form" hidden><div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" autocomplete="username" placeholder="you@hoora.me" required></div><div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><p id="form-error" class="error" role="alert"></p><button class="btn dark" id="login-submit" type="submit">Continue</button><div class="signin-divider">or</div>' +
     microsoft +
@@ -868,7 +868,7 @@ function appWelcome() {
   const available =
       'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator,
     denied = available && Notification.permission === 'denied';
-  return `<main id="main" class="signin-page app-welcome-page"><section class="signin-card app-welcome-card"><span class="app-welcome-icon">${icon('bell')}</span><h1>${denied ? 'Notifications are off' : 'Stay in the loop'}</h1><p>${denied ? 'Notifications are blocked in this browser. You can enable them later in browser settings.' : 'Get a small alert when your team shares a release or document update.'}</p><button type="button" class="btn dark app-welcome-primary" data-action="${available && !denied ? 'app-enable-notifications' : 'app-continue'}">${available && !denied ? 'Turn on notifications' : 'Continue to Hoora Docs'}</button>${available && !denied ? '<button type="button" class="app-welcome-dismiss" data-action="app-continue">Not now</button>' : ''}</section></main>`;
+  return `<main id="main" class="signin-page app-welcome-page"><section class="signin-card app-welcome-card"><span class="app-welcome-icon">${icon('bell')}</span><h1>${denied ? 'Notifications are off' : 'Stay in the loop'}</h1><p>${denied ? 'Notifications are blocked in this browser. You can enable them later in browser settings.' : 'Get a small alert when your team shares a release or document update.'}</p><button type="button" class="btn dark app-welcome-primary" data-action="${available && !denied ? 'app-enable-notifications' : 'app-continue'}">${available && !denied ? 'Turn on notifications' : 'Continue to Hoora Releases'}</button>${available && !denied ? '<button type="button" class="app-welcome-dismiss" data-action="app-continue">Not now</button>' : ''}</section></main>`;
 }
 function isStandaloneApp() {
   return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -895,7 +895,7 @@ function installPage() {
       : 'Continue with Microsoft'
     : 'Install Now';
   const primaryIcon = standalone ? (signedIn ? 'bell' : 'microsoft') : 'download';
-  return `<main id="main" class="install-page"><section class="install-card"><div class="install-mark-wrap"><img class="install-mark" src="/hoora-mark.png" alt=""></div><h1>Hoora Docs</h1><p class="install-lede">Install on your phone or computer for faster access and a cleaner app experience.</p><button class="btn install-primary" type="button" data-action="${primaryAction}">${icon(primaryIcon)}${primaryLabel}</button><div class="install-divider"><span>OR</span></div><a class="btn install-browser" href="#/releases">Continue in Browser ${icon('arrow')}</a></section></main>`;
+  return `<main id="main" class="install-page"><section class="install-card"><div class="install-mark-wrap"><img class="install-mark" src="/app-icon-192.png" alt=""></div><h1>Hoora Releases</h1><p class="install-lede">Install on your phone or computer for faster access and a cleaner app experience.</p><button class="btn install-primary" type="button" data-action="${primaryAction}">${icon(primaryIcon)}${primaryLabel}</button><div class="install-divider"><span>OR</span></div><a class="btn install-browser" href="#/releases">Continue in Browser ${icon('arrow')}</a></section></main>`;
 }
 function home() {
   return homePage({
@@ -915,7 +915,7 @@ function artifactFrame(page, draft = false, full = false) {
       ?.split('/')
       .at(-1)
       ?.replace(/^[a-f0-9-]{37}/, '') || 'HTML artifact',
-  )}</span><span class="isolation-label">Isolated preview</span><button class="iconbtn" data-action="reload-artifact" aria-label="Reload artifact">${icon('reload')}</button>${!draft && !full ? `<a class="iconbtn" href="#/artifact/${e(page.slug)}" aria-label="Open artifact in full page">${icon('expand')}</a>` : ''}<button class="iconbtn" data-action="download-artifact" aria-label="Download original HTML">${icon('download')}</button></div><div class="artifact-viewport" data-artifact="${page.id}" data-draft="${draft}"><div class="artifact-loading">${icon('code')}<span>Opening your artifact…</span></div></div><div class="artifact-bottom"><span>HTML artifact</span><span>Interactive content runs separately from Hoora Docs.</span></div></section>`;
+  )}</span><span class="isolation-label">Isolated preview</span><button class="iconbtn" data-action="reload-artifact" aria-label="Reload artifact">${icon('reload')}</button>${!draft && !full ? `<a class="iconbtn" href="#/artifact/${e(page.slug)}" aria-label="Open artifact in full page">${icon('expand')}</a>` : ''}<button class="iconbtn" data-action="download-artifact" aria-label="Download original HTML">${icon('download')}</button></div><div class="artifact-viewport" data-artifact="${page.id}" data-draft="${draft}"><div class="artifact-loading">${icon('code')}<span>Opening your artifact…</span></div></div><div class="artifact-bottom"><span>HTML artifact</span><span>Interactive content runs separately from Hoora Releases.</span></div></section>`;
 }
 function documentReaderSidebar(page, peers, draft = false) {
   const type = state.types.find((item) => item.key === page.kind);
@@ -975,13 +975,13 @@ function article(slug, full = false) {
   if (!p) {
     if (!state.member) {
       sessionStorage.setItem('hoora-return-to', routeHash());
-      return `<main id="main" class="access-gate">${icon('lock')}<h1>Sign in to continue</h1><p>Hoora Docs is an employee workspace. Sign in with your Hoora Microsoft account to view this content.</p><a class="btn dark" href="#/login">Continue with Microsoft</a></main>`;
+      return `<main id="main" class="access-gate">${icon('lock')}<h1>Sign in to continue</h1><p>Hoora Releases is an employee workspace. Sign in with your Hoora Microsoft account to view this content.</p><a class="btn dark" href="#/login">Continue with Microsoft</a></main>`;
     }
     // Signed-in user: the doc either doesn't exist or they don't have access.
     // Show a helpful access-denied message rather than a generic "unavailable" one.
     return `<main id="main" class="access-gate">${icon('lock')}<h1>Access restricted</h1><p>This page isn't available to your account. It may be shared only with specific teams or people, or it may have been removed.</p><div class="access-gate-actions"><a class="btn outline" href="#/browse">Browse documents</a></div></main>`;
   }
-  document.title = p.title + ' — Hoora Docs';
+  document.title = p.title + ' — Hoora Releases';
   if (full && p.format === 'html') return nativeArtifact(p, false);
   if (p.kind === 'release') return releaseDocumentNew(p);
   return documentPage(p);
@@ -1081,7 +1081,8 @@ async function shareCurrentPage() {
 
 async function render() {
   const rid = ++renderId;
-  document.title = routeHash().split('?')[0] === '#/install' ? 'Install Hoora Docs' : 'Hoora Docs';
+  document.title =
+    routeHash().split('?')[0] === '#/install' ? 'Install Hoora Releases' : 'Hoora Releases';
   state.nativeTitle = null;
   const [pathname, search = ''] = routeHash().replace(/^#/, '').split('?');
   const routeParts = pathname.split('/').filter(Boolean);
@@ -1199,7 +1200,7 @@ async function render() {
     app.innerHTML =
       header() +
       (state.session
-        ? `<main class="article" id="main">${empty('Your account doesn’t have access', 'Ask a Hoora Docs administrator to activate your team membership.', '<button class="btn outline" data-action="logout">Sign out</button>')}</main>`
+        ? `<main class="article" id="main">${empty('Your account doesn’t have access', 'Ask a Hoora Releases administrator to activate your team membership.', '<button class="btn outline" data-action="logout">Sign out</button>')}</main>`
         : login()) +
       footer();
     enhanceRail();
@@ -1253,7 +1254,7 @@ async function render() {
       case 'feedback':
         view =
           state.member.role === 'admin'
-            ? `<main id="main" class="settings-content feedback-page"><div class="view-heading"><div><h1>Feedback</h1><p>Bugs, feature ideas and thanks sent from Hoora Docs.</p></div></div>${await maker.inbox()}</main>`
+            ? `<main id="main" class="settings-content feedback-page"><div class="view-heading"><div><h1>Feedback</h1><p>Bugs, feature ideas and thanks sent from Hoora Releases.</p></div></div>${await maker.inbox()}</main>`
             : adminAccessGate('Feedback review');
         break;
       case 'activity':
@@ -1856,7 +1857,7 @@ document.addEventListener('click', (ev) => {
     busy(b, async () => {
       const accepted = await pwa.install();
       if (accepted) {
-        toast('Hoora Docs is being installed. Enable notifications next to receive updates.');
+        toast('Hoora Releases is being installed. Enable notifications next to receive updates.');
         setTimeout(() => {
           if (routeHash().split('?')[0] === '#/install') render();
         }, 600);
@@ -2102,10 +2103,10 @@ function bind() {
   });
 }
 function onboarding() {
-  return `<main id="main" class="onboarding"><div class="onboarding-card"><img src="/hoora-mark.png" width="44" alt="Hoora"><span class="badge published">Microsoft account verified</span><h1>Make yourself at home.</h1><p class="subtitle">Create a password for Hoora Docs. You can then use Microsoft or your email and this password to sign in.</p><p class="small">${e(state.member.email)} · This does not change your Microsoft password.</p>${passwordForm(true)}</div></main>`;
+  return `<main id="main" class="onboarding"><div class="onboarding-card"><img src="/app-icon-192.png" width="44" height="44" class="onboarding-icon" alt="Hoora Releases"><span class="badge published">Microsoft account verified</span><h1>Make yourself at home.</h1><p class="subtitle">Create a password for Hoora Releases. You can then use Microsoft or your email and this password to sign in.</p><p class="small">${e(state.member.email)} · This does not change your Microsoft password.</p>${passwordForm(true)}</div></main>`;
 }
 function passwordForm(first = false) {
-  return `<form id="setup-password-form"><div class="field"><label for="setup-password">${first ? 'Create password' : 'New Hoora Docs password'}</label><input id="setup-password" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><small>Use 12–128 characters.</small></div><div class="field"><label for="confirm-password">Confirm password</label><input id="confirm-password" name="confirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div><p id="form-error" class="error" role="alert"></p><button class="btn primary">${first ? 'Set password & continue' : 'Update password'}</button></form>`;
+  return `<form id="setup-password-form"><div class="field"><label for="setup-password">${first ? 'Create password' : 'New Hoora Releases password'}</label><input id="setup-password" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><small>Use 12–128 characters.</small></div><div class="field"><label for="confirm-password">Confirm password</label><input id="confirm-password" name="confirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div><p id="form-error" class="error" role="alert"></p><button class="btn primary">${first ? 'Set password & continue' : 'Update password'}</button></form>`;
 }
 async function account() {
   const me = state.member.email.toLowerCase();
@@ -2134,7 +2135,7 @@ function bindWorkspace() {
       state.dirty = false;
       location.hash = completeLoginRoute();
       await render();
-      toast('Your Hoora Docs password is set.');
+      toast('Your Hoora Releases password is set.');
     });
   });
   bindSourceFiles({
@@ -2198,8 +2199,6 @@ document.addEventListener('click', async (ev) => {
         (b.closest('.account-menu')
           ? `<span>${theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>`
           : '');
-      const railLogo = document.querySelector('.rail-logo');
-      if (railLogo) railLogo.src = theme === 'dark' ? '/hoora-dark.png' : '/hoora-light.png';
     };
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const bounds = b.getBoundingClientRect(),
@@ -3282,7 +3281,7 @@ try {
     await completeMicrosoftSignIn();
     if (!config.url || !config.key)
       throw new Error(
-        'Hoora Docs is not configured. Set the Supabase environment variables and redeploy.',
+        'Hoora Releases is not configured. Set the Supabase environment variables and redeploy.',
       );
     await load();
     await render();

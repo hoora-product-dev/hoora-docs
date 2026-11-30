@@ -105,5 +105,5 @@ http
     }
   })
   .listen(Number(process.env.PORT || 3000), '127.0.0.1', () =>
-    console.log('Hoora Docs: http://localhost:' + (process.env.PORT || 3000)),
+    console.log('Hoora Releases: http://localhost:' + (process.env.PORT || 3000)),
   );

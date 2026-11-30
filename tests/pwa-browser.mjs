@@ -15,7 +15,7 @@ try {
   );
   const first = await anonymous.newPage();
   await first.goto(base + '/app');
-  await first.getByRole('heading', { name: 'Continue to Hoora Docs', exact: true }).waitFor();
+  await first.getByRole('heading', { name: 'Continue to Hoora Releases', exact: true }).waitFor();
   assert.equal(new URL(first.url()).pathname, '/login');
   await anonymous.close();
   const call = serverClient(),

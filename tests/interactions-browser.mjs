@@ -15,7 +15,7 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   if (!testEmail || !testPassword) {
     await page.goto(base + '/releases');
-    await page.getByRole('heading', { name: 'Continue to Hoora Docs', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Continue to Hoora Releases', exact: true }).waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     console.log('PASS Anonymous release routes show the responsive sign-in gate');

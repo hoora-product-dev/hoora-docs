@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="public/app-icon-512.png" alt="Hoora Docs" width="104" />
-  <h1>Hoora Docs</h1>
+  <img src="public/app-icon-512.png" alt="Hoora Releases" width="104" />
+  <h1>Hoora Releases</h1>
   <p>Release notes, SOPs and team documentation for Hoora, in one place.</p>
 
   <p>
@@ -14,7 +14,7 @@
   </p>
 
   <p>
-    <a href="https://release.hoora.in"><strong>Open Hoora Docs</strong></a>
+    <a href="https://release.hoora.in"><strong>Open Hoora Releases</strong></a>
     ·
     <a href="https://release.hoora.in/install">Install the app</a>
   </p>
@@ -22,7 +22,7 @@
 
 ## Overview
 
-Hoora Docs is the internal knowledge hub for Hoora teams. Each platform publishes versioned release notes, written by the teams that own each vertical. Teams keep their SOPs and documentation in one library and share them with exactly the people who need them. Everything requires a Hoora sign-in. Nothing is public.
+Hoora Releases is the internal knowledge hub for Hoora teams. Each platform publishes versioned release notes, written by the teams that own each vertical. Teams keep their SOPs and documentation in one library and share them with exactly the people who need them. Everything requires a Hoora sign-in. Nothing is public.
 
 ## What is implemented
 

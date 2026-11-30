@@ -1,7 +1,7 @@
 {
   "id": "/app",
-  "name": "Hoora Docs",
-  "short_name": "Hoora Docs",
+  "name": "Hoora Releases",
+  "short_name": "Hoora Releases",
   "description": "Your team’s releases, SOPs and product knowledge.",
   "start_url": "/app",
   "scope": "/",

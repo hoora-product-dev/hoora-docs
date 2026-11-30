@@ -50,7 +50,7 @@ async function canSendTeams(call, member) {
 }
 
 // Who published the release and who wrote each part of it, with their work email from their
-// Hoora Docs account: [{ name, email }], publisher first. Someone without an account keeps
+// Hoora Releases account: [{ name, email }], publisher first. Someone without an account keeps
 // their name only.
 async function releaseWriters(call, page) {
   const names = [

@@ -21,7 +21,7 @@ export function workspaceFeatures({
   const noticeTitle = (p) =>
     p?.kind === 'release' && p.release_snapshot?.project
       ? `${p.release_snapshot.project}${p.version ? ' v' + String(p.version).replace(/^v/i, '') : ''} released`
-      : p?.title || 'New Hoora Docs update';
+      : p?.title || 'New Hoora Releases update';
   let showAllNotices = false;
   // Teams, for administrators and Product Team managers (the server decides; the buttons stay
   // hidden until it says yes). Test on Teams sends the card to yourself, 10 times a day.
@@ -178,7 +178,7 @@ export function workspaceFeatures({
     const stat = (label, s) =>
       `<div class="device-stat"><span>${label}</span><strong>${count(s.active, 'device')}</strong><small>${count(s.people, 'person').replace('persons', 'people')}${s.total > s.active ? ` · ${s.total - s.active} inactive` : ''}</small></div>`;
     const deviceSummary = devices
-      ? `<section class="device-stats" aria-label="Devices active in the last ${devices.activeDays} days">${stat('Installed app', devices.installs)}${stat('Notifications on', devices.notifications)}<p>Counted from devices that opened Hoora Docs in the last ${devices.activeDays} days. Uninstalled apps stop counting after that.</p></section>`
+      ? `<section class="device-stats" aria-label="Devices active in the last ${devices.activeDays} days">${stat('Installed app', devices.installs)}${stat('Notifications on', devices.notifications)}<p>Counted from devices that opened Hoora Releases in the last ${devices.activeDays} days. Uninstalled apps stop counting after that.</p></section>`
       : '';
     return `<main id="main" class="settings-content"><div class="view-heading"><div><h1>Workspace activity</h1><p>Recent changes, access updates and document use. Edit snapshots are not retained.</p></div></div>${deviceSummary}<div class="tablewrap"><table><thead><tr><th>Action</th><th>Person</th><th>Document</th><th>When</th></tr></thead><tbody>${records.map((r) => `<tr><td>${e(r.action.replace(/_/g, ' '))}</td><td>${e(people.find((p) => p.id === r.user_id)?.name || 'System / removed member')}</td><td>${e(state.pages.find((p) => p.id === r.page_id)?.title || '—')}</td><td>${new Date(r.created_at).toLocaleString('en-IN')}</td></tr>`).join('')}</tbody></table></div></main>`;
   }
@@ -270,7 +270,7 @@ export function workspaceFeatures({
     if (type === 'notify') {
       confirmTyped(
         'Send an app notification?',
-        `Are you sure you want to send “${noticeTitle(p)}” as a Hoora Docs app notification? It goes to everyone who can see this release and has notifications turned on, on their phone or computer. Your name is shown as the sender. It can be sent once every 3 hours. No email is sent.`,
+        `Are you sure you want to send “${noticeTitle(p)}” as a Hoora Releases app notification? It goes to everyone who can see this release and has notifications turned on, on their phone or computer. Your name is shown as the sender. It can be sent once every 3 hours. No email is sent.`,
         async () => {
           const result = await appApi('/api/push', { action: 'notify', id });
           toast(

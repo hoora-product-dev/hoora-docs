@@ -1,6 +1,6 @@
 /**
  * Announce: a hidden page for administrators at /announce. It shows the release email and
- * copies it for pasting into a new Outlook message. Hoora Docs never sends the email itself.
+ * copies it for pasting into a new Outlook message. Hoora Releases never sends the email itself.
  * Below it, the same release as a Teams message, sent from here as a one-to-one chat.
  */
 import { teamsNote } from './teams-note.js';

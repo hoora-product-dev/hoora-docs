@@ -16,7 +16,7 @@ export const isWorkEmail = (email) =>
     .endsWith('@' + WORK_DOMAIN);
 
 /**
- * Hoora Releases, the Hoora Docs bot in Microsoft Teams. It checks that a request really
+ * Hoora Releases, the bot in Microsoft Teams. It checks that a request really
  * comes from Teams (the Bot Framework signs every one), remembers each person's one-to-one
  * chat when they add the bot, and posts release cards into those chats.
  * Settings (server only): TEAMS_BOT_ID and TEAMS_BOT_SECRET from Teams Developer Portal,

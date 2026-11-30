@@ -50,15 +50,15 @@ export function pushMessage(page) {
       : 'A new version is live. Open to see what changed.';
     return { title: title.slice(0, 80), body: body.slice(0, 160) };
   }
-  const title = page?.title ? `New in Hoora Docs: ${page.title}` : 'New Hoora Docs update';
+  const title = page?.title ? `New in Hoora Releases: ${page.title}` : 'New Hoora Releases update';
   return {
     title: title.slice(0, 80),
-    body: String(page?.summary || 'Open Hoora Docs to read the latest update.').slice(0, 160),
+    body: String(page?.summary || 'Open Hoora Releases to read the latest update.').slice(0, 160),
   };
 }
 const devicePlatforms = ['android', 'ios', 'windows', 'macos', 'linux', 'other'];
 const activeDays = 30;
-/** Installs and notification devices that opened Hoora Docs in the last 30 days. */
+/** Installs and notification devices that opened Hoora Releases in the last 30 days. */
 export function deviceStats(installs, subscriptions, now = Date.now()) {
   const since = now - activeDays * 86400000;
   const summary = (rows) => {

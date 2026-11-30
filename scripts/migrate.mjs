@@ -9,7 +9,9 @@ try {
 }
 const expected = 'jrjkxddjwcphdmjeqyfq';
 if (process.env.SUPABASE_URL !== `https://${expected}.supabase.co`)
-  throw Error('Migration stopped: this command is restricted to the Hoora Docs Supabase project.');
+  throw Error(
+    'Migration stopped: this command is restricted to the Hoora Releases Supabase project.',
+  );
 if (!process.env.SUPABASE_DB_PASSWORD)
   throw Error('Set SUPABASE_DB_PASSWORD in the gitignored local .env.');
 const client = new pg.Client(databaseOptions());
@@ -40,7 +42,7 @@ try {
       throw error;
     }
   }
-  console.log('Hoora Docs schema is current.');
+  console.log('Hoora Releases schema is current.');
 } finally {
   await client.query('select pg_advisory_unlock(84932043)').catch(() => {});
   await client.end();
