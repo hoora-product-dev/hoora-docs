@@ -127,9 +127,13 @@ test('Test on Teams and Send on Teams sit beside Notify readers, for people allo
   assert.equal(note.hidden, false);
   assert.equal(note.textContent, 'Not sent on Teams yet.');
 
-  // A test goes straight to yourself; the 10th test uses up the day.
-  status = { ...status, tests: { used: 10, limit: 10 } };
+  // A test goes to yourself only, after CONFIRM like every send; the 10th uses up the day.
   await features.action(test);
+  assert.ok(!calls.some((body) => body.action === 'teams-test'), 'Nothing sent yet');
+  assert.ok(dialogs[0].html.includes('Send a test to yourself on Teams?'));
+  assert.ok(dialogs[0].html.includes('1 of 10 tests left today'));
+  status = { ...status, tests: { used: 10, limit: 10 } };
+  await dialogs[0].callback();
   assert.deepEqual(calls.at(-1), { id: 'release', action: 'teams-status' });
   assert.ok(calls.some((body) => body.action === 'teams-test'));
   assert.ok(toasts.at(-1).message.includes('Test sent to you on Teams (10 of 10'));
@@ -137,11 +141,11 @@ test('Test on Teams and Send on Teams sit beside Notify readers, for people allo
 
   // Sending to everyone asks first.
   await features.action(send);
-  assert.equal(dialogs.length, 1);
-  assert.ok(dialogs[0].html.includes('Send to everyone on Teams?'));
-  assert.match(dialogs[0].html, /296 people/);
-  assert.match(dialogs[0].html, /Are you sure you want to send/);
-  assert.match(dialogs[0].html, /once every 24 hours/);
+  assert.equal(dialogs.length, 2);
+  assert.ok(dialogs[1].html.includes('Send to everyone on Teams?'));
+  assert.match(dialogs[1].html, /296 people/);
+  assert.match(dialogs[1].html, /Are you sure you want to send/);
+  assert.match(dialogs[1].html, /once every 24 hours/);
   assert.ok(!calls.some((body) => body.action === 'teams-send'), 'Nothing sent yet');
   status = {
     ...status,
@@ -153,7 +157,7 @@ test('Test on Teams and Send on Teams sit beside Notify readers, for people allo
       failed: 2,
     },
   };
-  await dialogs[0].callback();
+  await dialogs[1].callback();
   assert.ok(calls.some((body) => body.action === 'teams-send'));
   assert.ok(
     toasts.at(-1).message.includes('Sending to 296 people on Teams. You can close this page.'),
@@ -168,7 +172,7 @@ test('Test on Teams and Send on Teams sit beside Notify readers, for people allo
   assert.equal(send.textContent, 'Sent on Teams');
   assert.match(send.title, /^Sent by Rahul Tripathi at .+. It can be sent again after .+.$/);
   await features.action(send);
-  assert.equal(dialogs.length, 1, 'No second dialog');
+  assert.equal(dialogs.length, 2, 'No new dialog');
   assert.equal(toasts.at(-1).error, true);
 
   // Someone the server does not allow never sees the buttons.

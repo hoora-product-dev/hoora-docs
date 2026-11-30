@@ -100,9 +100,13 @@ test('Teams message: a preview, Test on Teams to yourself, then Send to everyone
   assert.ok(html.indexOf('announce-teams-test') < html.indexOf('announce-teams-send'));
   assert.ok(!/disabled/.test(html.slice(html.indexOf('announce-send'))));
 
-  // A test goes straight to yourself.
+  // A test goes to yourself only, after CONFIRM like every send.
   document.body.innerHTML = html;
   assert.equal(await announce.action('announce-teams-test'), true);
+  assert.ok(!calls.some((body) => body.action === 'teams-test'), 'Nothing sent yet');
+  assert.equal(confirms[0].title, 'Send a test to yourself on Teams?');
+  assert.ok(confirms[0].description.includes('8 of 10 tests left today'));
+  await confirms[0].action();
   assert.deepEqual(calls.at(-1), { id: 'release', action: 'teams-test' });
   assert.ok(toasts.at(-1).includes('Test sent to you on Teams (3 of 10'));
 
@@ -110,13 +114,13 @@ test('Teams message: a preview, Test on Teams to yourself, then Send to everyone
   assert.ok(html.includes('Not sent on Teams yet.'));
   assert.equal(await announce.action('announce-teams-send'), true);
   assert.equal(calls.filter((body) => body.action === 'teams-send').length, 0, 'Nothing sent yet');
-  assert.equal(confirms.length, 1);
+  assert.equal(confirms.length, 2);
   assert.ok(
-    confirms[0].description.includes(
+    confirms[1].description.includes(
       'Are you sure you want to send Customer App v5.13.0 to everyone at Hoora',
     ),
   );
-  await confirms[0].action();
+  await confirms[1].action();
   assert.deepEqual(calls.at(-1), { id: 'release', action: 'teams-send' });
   assert.ok(toasts.at(-1).includes('Sending to 296 people on Teams. You can close this page.'));
   assert.equal(document.querySelector('[data-action="announce-teams-send"]').disabled, true);

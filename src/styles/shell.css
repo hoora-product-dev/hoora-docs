@@ -1010,7 +1010,7 @@ dialog:focus {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
   margin: 28px 0 0;
   padding-top: 12px;
   border-top: 1px solid var(--line);
@@ -1018,31 +1018,43 @@ dialog:focus {
 .knowledge-page-tools:empty {
   display: none;
 }
+/* Each action is a small outlined button with an icon and a short name. */
 body .knowledge-page-tools .btn {
   min-height: 32px;
   padding: 0 10px;
-  border: 0;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   background: transparent;
   color: var(--muted);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
 }
-body .knowledge-page-tools .btn:first-child {
-  margin-left: -10px;
+body .knowledge-page-tools .btn .icon svg {
+  width: 15px;
+  height: 15px;
+}
+body .knowledge-page-tools .btn.danger {
+  color: var(--danger);
 }
 /* Test on Teams and Send on Teams: two buttons in the same row, shown once allowed. */
 .knowledge-page-tools .teams-actions:not([hidden]) {
   display: contents;
 }
-body .knowledge-page-tools .teams-actions .btn:first-child {
-  margin-left: 0;
-}
 /* Under the buttons: who sent the release on Teams, when, and how many it reached. */
-.teams-note {
-  margin: 4px 0 0;
+.teams-note:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
   color: var(--muted);
   font-size: 13px;
   line-height: 18px;
+}
+.teams-note .icon svg {
+  width: 15px;
+  height: 15px;
 }
 body .knowledge-page-tools .btn:hover {
   background: var(--surface);

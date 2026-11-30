@@ -73,7 +73,7 @@ export function announceFeature({ e, icon, appApi, toast, busy, confirmTyped, re
           : `Test sends it to you only (${used} of ${limit} used in the last 24 hours). Send to everyone reaches ${e(audience(teams))}, once a day.`;
     const canTest = teams.ready && used < limit;
     const canSend = teams.ready && !last?.next && !last?.sending;
-    return `<section class="announce-teams" aria-labelledby="announce-teams-title"><div class="announce-section-head"><h2 id="announce-teams-title">Teams message</h2><p>Arrives as a one-to-one chat from <strong>${e(teams.sender)}</strong>.</p></div><iframe class="announce-preview announce-teams-preview" title="Teams message preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe><div class="announce-send"><p class="announce-hint">${hint}</p><div class="announce-actions"><button type="button" class="btn outline" data-action="announce-teams-test" ${canTest ? '' : 'disabled'}>Test on Teams</button><button type="button" class="btn primary" data-action="announce-teams-send" ${canSend ? '' : 'disabled'}>${icon('chat')}Send to everyone</button></div></div><p class="teams-note">${e(teamsNote(last, time))}</p></section>`;
+    return `<section class="announce-teams" aria-labelledby="announce-teams-title"><div class="announce-section-head"><h2 id="announce-teams-title">Teams message</h2><p>Arrives as a one-to-one chat from <strong>${e(teams.sender)}</strong>.</p></div><iframe class="announce-preview announce-teams-preview" title="Teams message preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe><div class="announce-send"><p class="announce-hint">${hint}</p><div class="announce-actions"><button type="button" class="btn outline" data-action="announce-teams-test" ${canTest ? '' : 'disabled'}>${icon('user')}Test on Teams</button><button type="button" class="btn primary" data-action="announce-teams-send" ${canSend ? '' : 'disabled'}>${icon('chat')}Send to everyone</button></div></div><p class="teams-note">${icon('chat')}<span>${e(teamsNote(last, time))}</span></p></section>`;
   }
 
   // A preview frame is as tall as its content, also when the content reflows later (images
@@ -141,17 +141,29 @@ export function announceFeature({ e, icon, appApi, toast, busy, confirmTyped, re
   }
 
   // A test goes to yourself only, so it is sent straight away.
-  async function testTeams() {
-    const { used, limit } = await appApi(
-      '/api/notifications',
-      { id: current.id, action: 'teams-test' },
-      { readOnly: true },
+  // A test goes to yourself only, but like every send it is confirmed first.
+  function testTeams() {
+    const { teams, subject } = current.email;
+    const { used = 0, limit = 10 } = teams.tests || {};
+    confirmTyped(
+      'Send a test to yourself on Teams?',
+      `${subject.replace(/ is now live$/, '')} goes only to you, in your ${teams.sender} chat, exactly as everyone would see it. You have ${limit - used} of ${limit} tests left today.`,
+      async () => {
+        const result = await appApi(
+          '/api/notifications',
+          { id: current.id, action: 'teams-test' },
+          { readOnly: true },
+        );
+        toast(
+          `Test sent to you on Teams (${result.used} of ${result.limit} in the last 24 hours).`,
+        );
+        previews.delete(current.id);
+        current.email.teams.tests = { used: result.used, limit: result.limit };
+        const button = document.querySelector('[data-action="announce-teams-test"]');
+        if (button && result.used >= result.limit) button.disabled = true;
+      },
+      'Send test',
     );
-    toast(`Test sent to you on Teams (${used} of ${limit} in the last 24 hours).`);
-    previews.delete(current.id);
-    current.email.teams.tests = { used, limit };
-    const button = document.querySelector('[data-action="announce-teams-test"]');
-    if (button && used >= limit) button.disabled = true;
   }
 
   // Sending to everyone asks first: the message reaches real people in Teams.
@@ -188,7 +200,7 @@ export function announceFeature({ e, icon, appApi, toast, busy, confirmTyped, re
   async function action(name, button) {
     if (!current) return false;
     if (name === 'announce-copy') await busy(button, copyEmail);
-    else if (name === 'announce-teams-test') await busy(button, testTeams);
+    else if (name === 'announce-teams-test') testTeams();
     else if (name === 'announce-teams-send') sendTeams();
     else if (name === 'announce-copy-subject')
       await busy(button, async () => {

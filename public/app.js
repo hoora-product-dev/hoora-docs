@@ -1380,13 +1380,14 @@ function dialog(html, callback) {
     }
   });
 }
-// Sending to everyone asks for CONFIRM, typed by hand in capitals: pasting and dropping text
-// are turned off, and anything else is refused.
-function confirmTyped(title, description, action, label = 'Send to everyone') {
+// Every send and every delete asks for CONFIRM, typed by hand in capitals: pasting and
+// dropping text are turned off, and anything else is refused. danger: a red button (delete).
+function confirmTyped(title, description, action, label = 'Send to everyone', { danger } = {}) {
+  const verb = danger ? 'continue' : 'send';
   dialog(
-    `<h2>${e(title)}</h2><p>${e(description)}</p><form><div class="field"><label for="typed-confirm">Type <strong>CONFIRM</strong> to send</label><input id="typed-confirm" name="confirm" autocomplete="off" spellcheck="false" required></div><p class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="btn outline" data-close>Cancel</button><button class="btn dark" type="submit">${e(label)}</button></div></form>`,
+    `<h2>${e(title)}</h2><p>${e(description)}</p><form><div class="field"><label for="typed-confirm">Type <strong>CONFIRM</strong> to ${verb}</label><input id="typed-confirm" name="confirm" autocomplete="off" spellcheck="false" required></div><p class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="btn outline" data-close>Cancel</button><button class="btn ${danger ? 'danger' : 'dark'}" type="submit">${e(label)}</button></div></form>`,
     async (data) => {
-      if (data.get('confirm') !== 'CONFIRM') throw new Error('Type CONFIRM exactly to send.');
+      if (data.get('confirm') !== 'CONFIRM') throw new Error(`Type CONFIRM exactly to ${verb}.`);
       await action();
     },
   );

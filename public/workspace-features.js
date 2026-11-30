@@ -54,7 +54,7 @@ export function workspaceFeatures({
       : `Sends this release to you only, to check how it looks. ${used} of ${limit} tests used in the last 24 hours.`;
     const last = status.last;
     send.disabled = !status.ready || Boolean(last?.next || last?.sending);
-    send.textContent = last?.sending
+    send.querySelector('span').textContent = last?.sending
       ? 'Sending on Teams…'
       : last?.next
         ? 'Sent on Teams'
@@ -70,7 +70,7 @@ export function workspaceFeatures({
     const note = document.querySelector(`[data-teams-note="${group.dataset.teamsStatus}"]`);
     if (note) {
       note.hidden = false;
-      note.textContent = teamsNote(last, teamsTime);
+      note.querySelector('span').textContent = teamsNote(last, teamsTime);
     }
     // While it sends, the page follows along.
     clearTimeout(group.follow);
@@ -86,7 +86,10 @@ export function workspaceFeatures({
   }
   function pageTools(p) {
     if (!state.member) return '';
-    return `<section class="related-knowledge" data-related-page="${p.id}"></section><div class="knowledge-page-tools">${canNotify(p) ? `<button class="btn text" data-hub-action="notify" data-id="${p.id}">Notify readers</button>` : ''}${canAskTeams(p) ? `<span class="teams-actions" data-teams-status="${p.id}" hidden><button class="btn text" data-hub-action="teams-test" data-id="${p.id}">Test on Teams</button><button class="btn text" data-hub-action="teams" data-id="${p.id}">Send on Teams</button></span>` : ''}${state.pages.some((d) => d.id === p.id && !d._readOnly) ? `<button class="btn text" data-hub-action="related" data-id="${p.id}">Related pages</button>` : ''}${canDelete(p) ? `<button class="btn text danger" data-hub-action="delete" data-id="${p.id}">Delete</button>` : ''}</div>${canAskTeams(p) ? `<p class="teams-note" data-teams-note="${p.id}" hidden></p>` : ''}`;
+    // Page actions: small buttons, each with an icon and a short name.
+    const tool = (action, name, label, extra = '') =>
+      `<button class="btn text page-tool${extra}" data-hub-action="${action}" data-id="${p.id}">${icon(name)}<span>${label}</span></button>`;
+    return `<section class="related-knowledge" data-related-page="${p.id}"></section><div class="knowledge-page-tools">${canNotify(p) ? tool('notify', 'bell', 'App notification') : ''}${canAskTeams(p) ? `<span class="teams-actions" data-teams-status="${p.id}" hidden>${tool('teams-test', 'user', 'Test on Teams')}${tool('teams', 'chat', 'Send on Teams')}</span>` : ''}${state.pages.some((d) => d.id === p.id && !d._readOnly) ? tool('related', 'link', 'Related pages') : ''}${canDelete(p) ? tool('delete', 'trash', 'Delete', ' danger') : ''}</div>${canAskTeams(p) ? `<p class="teams-note" data-teams-note="${p.id}" hidden>${icon('chat')}<span></span></p>` : ''}`;
   }
   async function hydrate() {
     for (const group of document.querySelectorAll('[data-teams-status]'))
@@ -225,14 +228,24 @@ export function workspaceFeatures({
       if (button.disabled) return toast(button.title, true);
       const refresh = async () => showTeamsStatus(group, await teamsStatus(id).catch(() => status));
       if (type === 'teams-test') {
-        // A test goes to yourself only: no question asked.
-        const { used, limit } = await appApi(
-          '/api/notifications',
-          { id, action: 'teams-test' },
-          { readOnly: true },
+        // A test goes to yourself only, but like every send it is confirmed first.
+        const { used = 0, limit = 10 } = status.tests || {};
+        confirmTyped(
+          'Send a test to yourself on Teams?',
+          `“${noticeTitle(p)}” goes only to you, in your ${status.sender} chat, exactly as everyone would see it. You have ${limit - used} of ${limit} tests left today.`,
+          async () => {
+            const result = await appApi(
+              '/api/notifications',
+              { id, action: 'teams-test' },
+              { readOnly: true },
+            );
+            toast(
+              `Test sent to you on Teams (${result.used} of ${result.limit} in the last 24 hours).`,
+            );
+            await refresh();
+          },
+          'Send test',
         );
-        toast(`Test sent to you on Teams (${used} of ${limit} in the last 24 hours).`);
-        await refresh();
         return;
       }
       confirmTyped(
@@ -255,8 +268,9 @@ export function workspaceFeatures({
       return;
     }
     if (type === 'notify') {
-      dialog(
-        `<h2>Notify readers?</h2><p>Send “${e(noticeTitle(p))}” to readers who can access this release and enabled browser notifications.</p><p class="small">Your name appears in Hoora Docs. You can notify about this release once every three hours. This does not send email.</p><form><p class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="btn outline" data-close>Cancel</button><button class="btn dark">Notify readers</button></div></form>`,
+      confirmTyped(
+        'Send an app notification?',
+        `Are you sure you want to send “${noticeTitle(p)}” as a Hoora Docs app notification? It goes to everyone who can see this release and has notifications turned on, on their phone or computer. Your name is shown as the sender. It can be sent once every 3 hours. No email is sent.`,
         async () => {
           const result = await appApi('/api/push', { action: 'notify', id });
           toast(
@@ -265,21 +279,23 @@ export function workspaceFeatures({
               : 'Nobody with access has notifications turned on yet.',
           );
         },
+        'Send notification',
       );
       return;
     }
     if (type === 'delete') {
-      dialog(
-        `<h2>Delete this document?</h2><p>${e(p.title)}</p><p class="small">The draft, published copy and attached files are removed for good. Type the title to confirm.</p><form><div class="field"><label for="confirm-title">Document title</label><input id="confirm-title" name="title" autocomplete="off" required></div><p class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="btn outline" data-close>Cancel</button><button class="btn danger">Delete permanently</button></div></form>`,
-        async (form) => {
-          if (String(form.get('title')).trim() !== p.title.trim())
-            throw new Error('The title does not match.');
+      confirmTyped(
+        'Delete this document?',
+        `“${p.title}”: the draft, the published copy and its attached files are removed for good. This cannot be undone.`,
+        async () => {
           await appApi('/api/content', { action: 'delete', id });
           await load();
           location.hash = p.kind === 'release' ? '#/releases' : '#/workspace';
           await render();
           toast('Document deleted.');
         },
+        'Delete permanently',
+        { danger: true },
       );
       return;
     }
