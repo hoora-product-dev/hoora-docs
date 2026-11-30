@@ -23,10 +23,12 @@ body .home-list > a.home-row {
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-body .home-row .home-row-copy > small {
+body .home-list > a.home-row .home-row-copy > small {
+  margin: 0;
   color: var(--muted);
   font-size: 12px;
   font-weight: 450;
+  text-align: left;
 }
 .home-row > .icon:last-child {
   color: var(--muted);
@@ -63,9 +65,14 @@ body .home-search > .icon {
 .home-assist:hover {
   border-color: var(--muted);
 }
-.home-assist .assistant-inline-avatar {
+body .home-assist .assistant-inline-avatar {
+  display: inline-flex;
   width: 28px;
   height: 28px;
+}
+body .home-assist .assistant-inline-avatar svg {
+  width: 100%;
+  height: 100%;
 }
 /* On Home, Hoora Assist sits in the search bar, so its floating button steps aside. */
 body:has(.home .home-assist) .assistant-shell > .assistant-trigger {
@@ -76,8 +83,9 @@ body:has(.home .home-assist) .assistant-shell > .assistant-trigger {
 .tabbar .tab-avatar {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
   border-radius: 50%;
   overflow: hidden;
   font-size: 9px;
