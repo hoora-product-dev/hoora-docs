@@ -55,6 +55,8 @@ function world({
   sendRow = {},
 } = {}) {
   const row = { ...sendRow };
+  // The one person in docs_teams_chats, as the database would keep them.
+  let person = chats[0] ? { ...chats[0] } : null;
   process.env.SUPABASE_URL = 'https://test.supabase.co';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'server';
   process.env.TEAMS_BOT_ID = BOT;
@@ -161,9 +163,22 @@ function world({
     }
     if (url.includes('/docs_teams_chats')) {
       if (options.method === 'POST' || options.method === 'PATCH') {
-        log.writes.push({ url, method: options.method, body: JSON.parse(options.body) });
+        const body = JSON.parse(options.body);
+        log.writes.push({ url, method: options.method, body });
+        if (options.method === 'POST') {
+          person = { ...(person || {}), ...body };
+          return new Response('', { status: 201 });
+        }
+        // A claim only takes the row while its condition still holds, like Postgres.
+        const before = decodeURIComponent(url).match(/welcomed_at\.lt\.([^)&]+)/)?.[1];
+        const holds = url.includes('or=(')
+          ? !person?.welcomed_at || new Date(person.welcomed_at) < new Date(before)
+          : url.includes('welcomed_at=is.null')
+            ? !person?.welcomed_at
+            : true;
+        if (holds && person) Object.assign(person, body);
         return String(options.headers?.Prefer).includes('representation')
-          ? json([{}])
+          ? json(holds && person ? [{ ...person }] : [])
           : new Response('', { status: 201 });
       }
       if (url.includes('welcomed_at=is.null'))
@@ -241,7 +256,7 @@ test('Adding Hoora Releases remembers the chat with the work email and welcomes 
     assert.match(log.tokens[0], new RegExp(`/${TENANT}/oauth2/v2.0/token$`));
 
     // Teams also sends conversationUpdate for the same install: no second welcome.
-    const again = world({ chats: [{ removed_at: null }] });
+    const again = world({ chats: [{ removed_at: null, welcomed_at: WELCOMED }] });
     await fromTeams(
       install({
         type: 'conversationUpdate',
@@ -249,7 +264,6 @@ test('Adding Hoora Releases remembers the chat with the work email and welcomes 
         membersAdded: [{ id: '28:' + BOT }],
       }),
     );
-    assert.equal(again.writes.length, 1);
     assert.equal(again.messages.length, 0);
   } finally {
     globalThis.fetch = original;
@@ -767,4 +781,24 @@ test('Cards from Hoora Releases also show in the Activity feed (the bell)', asyn
   );
   assert.deepEqual(message.channelData, { notification: { alert: true } });
   assert.equal(message.summary, 'Customer App v5.13.0 is now live');
+});
+
+test('The two events Teams sends at once for an install bring exactly one welcome', async () => {
+  const original = fetch;
+  try {
+    const log = world();
+    const second = install({
+      type: 'conversationUpdate',
+      action: undefined,
+      membersAdded: [{ id: '28:' + BOT }],
+    });
+    const results = await Promise.all([fromTeams(install()), fromTeams(second)]);
+    assert.deepEqual(
+      results.map((res) => res.code),
+      [200, 200],
+    );
+    assert.equal(log.messages.length, 1, 'One welcome, not two');
+  } finally {
+    globalThis.fetch = original;
+  }
 });

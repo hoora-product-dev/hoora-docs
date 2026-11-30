@@ -246,7 +246,8 @@ export async function handleActivity(activity, call) {
   if (removed(activity)) {
     await call(`/rest/v1/docs_teams_chats?${filter}`, {
       method: 'PATCH',
-      body: JSON.stringify({ removed_at: new Date().toISOString() }),
+      // Adding it again later brings a new welcome.
+      body: JSON.stringify({ removed_at: new Date().toISOString(), welcomed_at: null }),
     });
     return 'removed';
   }
@@ -276,13 +277,29 @@ export async function handleActivity(activity, call) {
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
     body: JSON.stringify(chat),
   });
-  // Teams sends two events when the bot is added: the welcome goes out once. Writing to the
-  // bot brings it back when the last one is more than a week old.
-  const lastWelcome = fresh ? 0 : new Date(before.welcomed_at || 0).getTime();
-  // Only the first install event welcomes (the second can arrive while the first is still
-  // sending); a welcome that failed is retried by the hourly job.
-  const due = message ? Date.now() - lastWelcome > WELCOME_AGAIN : fresh;
-  if (due) await sendWelcome(chat, call);
+  // Teams sends two events at the same moment when the bot is added, so the welcome is claimed
+  // in the database first: only one request can take it, and only that one sends it. An install
+  // welcomes someone not yet welcomed; writing to the bot, someone last welcomed a week ago.
+  const weekAgo = new Date(Date.now() - WELCOME_AGAIN).toISOString();
+  const due = message
+    ? `or=(welcomed_at.is.null,welcomed_at.lt.${weekAgo})`
+    : 'welcomed_at=is.null';
+  const [claimed] = await call(`/rest/v1/docs_teams_chats?${filter}&${due}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ welcomed_at: new Date().toISOString() }),
+  });
+  if (claimed)
+    try {
+      await sendToChat(chat, cardMessage(welcomeCard(chat.name), 'Welcome to Hoora Releases'));
+    } catch (error) {
+      // Not delivered: hand it back (the hourly job retries an install welcome).
+      await call(`/rest/v1/docs_teams_chats?${filter}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ welcomed_at: fresh ? null : before?.welcomed_at || null }),
+      });
+      throw error;
+    }
   return message ? 'remembered' : 'added';
 }
 
