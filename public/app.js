@@ -2492,6 +2492,12 @@ function sectionNav(active, inner = '') {
 function homeSidebar() {
   return `<aside class="sidebar home-sidebar" aria-label="Navigation">${sectionNav('home')}</aside>`;
 }
+/** Platforms in their set order (Structure's position), then by name for any without one. */
+function platformOrder(a, b) {
+  const position = (p) =>
+    state.projects.find((item) => item.id === p.id)?.position ?? p.position ?? Infinity;
+  return position(a) - position(b) || a.name.localeCompare(b.name);
+}
 function releaseSidebar({ projectId = '', pageId = '', upcomingActive = false } = {}) {
   const records = releaseRecords(true);
   const platforms = [
@@ -2501,7 +2507,7 @@ function releaseSidebar({ projectId = '', pageId = '', upcomingActive = false } 
         ...(canManageReleases(state.member?.role) ? state.projects : []),
       ].map((p) => [p.id, p]),
     ).values(),
-  ].sort((a, b) => a.name.localeCompare(b.name));
+  ].sort(platformOrder);
   const platformItems = platforms.map((p) => {
     const active = p.id === projectId;
     return `<a class="sidelink ${active ? 'active' : ''}" href="#/releases?project=${encodeURIComponent(p.slug || slugify(p.name))}" ${active ? 'aria-current="page"' : ''}>${icon(p.icon)}<span>${e(displayPlatformName(p.name))}</span></a>`;
