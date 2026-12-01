@@ -1223,3 +1223,88 @@ body .platform-card > .icon:last-child svg {
     min-width: 0;
   }
 }
+
+/*
+ * Home as a dashboard: a header bar the height of the sidebar's logo area, its bottom line
+ * continuing the sidebar's; "Home" on the left, the bell on the right. The content below sits
+ * in a centred column. Phones keep the app's own top bar (with its bell) instead.
+ */
+body .layout > main.home {
+  max-width: none;
+  padding: 0;
+}
+.home-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--header);
+  padding: 0 var(--page-gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg, var(--surface));
+}
+.home-topbar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.home-topbar-title .icon svg {
+  width: 17px;
+  height: 17px;
+}
+.home-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.home-topbar .home-bell {
+  width: 36px;
+  height: 36px;
+  border: 0;
+}
+.home-topbar .home-bell:hover {
+  background: var(--raised);
+}
+.home-body,
+body .home > .page-end {
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+.home-body {
+  padding-top: 32px;
+  padding-bottom: 8px;
+}
+body .home > .page-end {
+  padding-bottom: 48px;
+}
+/* Cards: the name, then "Latest v5.13.0 · 19 Nov 2026" in one even line. */
+body .platform-card-copy {
+  gap: 2px;
+}
+body .platform-card-copy small {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 450;
+}
+.home-section-heading a {
+  margin-right: 2px;
+}
+@media (max-width: 900px) {
+  .home-topbar {
+    display: none;
+  }
+  .home-body {
+    padding-top: 24px;
+  }
+}
+/* The header bar matches the sidebar's logo area exactly (page content sets --header to 0). */
+.home-topbar {
+  height: 60px;
+  min-height: 60px;
+}

@@ -1,7 +1,7 @@
 /**
- * Home, kept minimal (like Notion's Home): today's date and a greeting with the notification
- * bell beside it, one search, then compact cards: each platform's latest release, and recently
- * updated documents when there are any. With nothing published yet, a short note.
+ * Home, a minimal dashboard: a header bar ("Home" and the notification bell) whose line meets the
+ * sidebar's, then today's date and a greeting, one search, and compact cards: each platform's
+ * latest release, and recently updated documents when there are any.
  * docIcon: the icon for a document.
  */
 export function homePage({ state, e, icon, link, docIcon = () => '', platforms = [] }) {
@@ -19,7 +19,7 @@ export function homePage({ state, e, icon, link, docIcon = () => '', platforms =
     ? `<section class="home-platforms" aria-labelledby="home-platforms-title">${heading('home-platforms-title', 'Platforms', '#/releases', 'All release notes')}<div class="platform-grid">${platforms
         .map(
           (p) =>
-            `<a class="platform-card" href="${p.href}">${p.icon}<span class="platform-card-copy"><strong>${e(p.name)}</strong><span>v${e(p.version)}<small> · ${e(p.date)}</small></span></span>${icon('chevron')}</a>`,
+            `<a class="platform-card" href="${p.href}">${p.icon}<span class="platform-card-copy"><strong>${e(p.name)}</strong><small>Latest v${e(p.version)} · ${e(p.date)}</small></span>${icon('chevron')}</a>`,
         )
         .join('')}</div></section>`
     : '';
@@ -52,5 +52,8 @@ export function homePage({ state, e, icon, link, docIcon = () => '', platforms =
   const bell = state.member
     ? `<a class="iconbtn home-bell" href="#/notifications" aria-label="Notifications${unread ? `, ${unread} unread` : ''}" title="Notifications">${icon('bell')}${unread ? `<span class="notification-count" aria-hidden="true">${unread > 99 ? '99+' : unread}</span>` : ''}</a>`
     : '';
-  return `<main id="main" class="home"><div class="home-intro"><div class="home-head"><div>${state.member ? `<p class="home-date">${today}</p>` : ''}<h1>${firstName ? `${greeting}, ${e(firstName)}` : 'Hoora knowledge, in one place.'}</h1></div>${bell}</div><form id="home-search-form" class="home-search" action="/search" method="get" role="search">${icon('search')}<label class="sr-only" for="home-query">Search knowledge</label><input id="home-query" name="q" type="search" placeholder="Search releases, SOPs and docs…" maxlength="200" autocomplete="off" aria-controls="home-search-results"></form></div><section class="home-search-results" id="home-search-results" aria-label="Search results" hidden><p id="home-search-status" class="search-status" role="status" aria-live="polite"></p><div id="home-results" class="search-result-list"></div></section><div id="home-content">${platformCards}${recent}${empty}</div></main>`;
+  const topbar = state.member
+    ? `<header class="home-topbar"><div class="home-topbar-title">${icon('grid')}<span>Home</span></div><div class="home-topbar-actions">${bell}</div></header>`
+    : '';
+  return `<main id="main" class="home">${topbar}<div class="home-body"><div class="home-intro">${state.member ? `<p class="home-date">${today}</p>` : ''}<h1>${firstName ? `${greeting}, ${e(firstName)}` : 'Hoora knowledge, in one place.'}</h1><form id="home-search-form" class="home-search" action="/search" method="get" role="search">${icon('search')}<label class="sr-only" for="home-query">Search knowledge</label><input id="home-query" name="q" type="search" placeholder="Search releases, SOPs and docs…" maxlength="200" autocomplete="off" aria-controls="home-search-results"></form></div><section class="home-search-results" id="home-search-results" aria-label="Search results" hidden><p id="home-search-status" class="search-status" role="status" aria-live="polite"></p><div id="home-results" class="search-result-list"></div></section><div id="home-content">${platformCards}${recent}${empty}</div></div></main>`;
 }
