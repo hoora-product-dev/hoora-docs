@@ -9,7 +9,7 @@ try {
   const errors = [];
   for (const theme of ['dark', 'light']) {
     const context = await browser.newContext({ reducedMotion: 'reduce' });
-    await context.addInitScript((value) => localStorage.setItem('hoora-theme', value), theme);
+    await context.addInitScript((value) => localStorage.setItem('hoora-theme-v2', value), theme);
     const page = await context.newPage();
     page.on('pageerror', (error) => errors.push(error.message));
     for (const width of [320, 390, 768, 1440]) {

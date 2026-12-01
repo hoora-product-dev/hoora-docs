@@ -31,7 +31,7 @@ try {
     await context.addInitScript(
       ({ session, theme }) => {
         localStorage.setItem('hoora-session', JSON.stringify(session));
-        localStorage.setItem('hoora-theme', theme);
+        localStorage.setItem('hoora-theme-v2', theme);
       },
       { session, theme },
     );

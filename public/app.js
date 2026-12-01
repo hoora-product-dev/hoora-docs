@@ -679,6 +679,17 @@ function enhanceRail() {
   }
   const pinned = localStorage.getItem('hoora-rail-pinned') !== 'false';
   document.body.classList.toggle('rail-collapsed', !pinned);
+  if (state.member) {
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+    rail.insertAdjacentHTML(
+      'beforeend',
+      `<div class="rail-footer">${accountMenu({ state, e, icon, avatar: memberAvatar(), theme, role: roleName(state.member.role) })}</div>`,
+    );
+    rail.insertAdjacentHTML(
+      'afterbegin',
+      `<a class="rail-search" href="#/search">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></a>`,
+    );
+  }
   rail.insertAdjacentHTML(
     'afterbegin',
     `<div class="rail-brand"><a href="#/home" aria-label="Hoora Releases home"><img class="rail-logo" src="/releases-icon-192.png" alt="" width="28" height="28"><span class="rail-product-name">Hoora Releases</span></a><button type="button" class="iconbtn rail-toggle" data-action="rail-toggle" aria-label="${pinned ? 'Allow sidebar to collapse' : 'Keep sidebar expanded'}" title="${pinned ? 'Allow sidebar to collapse' : 'Keep sidebar expanded'}">${icon(pinned ? 'panelClose' : 'panelOpen')}</button></div>`,
@@ -736,14 +747,8 @@ async function uploadFeedbackScreenshot(file) {
   return path;
 }
 function settingsSidebar(route) {
-  const links = settingsLinks(state.member);
-  const personal = links.filter(
-    ([key]) => key === 'account' || (key === 'access' && state.member?.role !== 'admin'),
-  );
-  const admin = links.filter((item) => !personal.includes(item));
-  const link = ([key, glyph, label]) =>
-    `<a class="sidelink ${route === key ? 'active' : ''}" href="#/${key}" ${route === key ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span></a>`;
-  return `<aside class="sidebar settings-sidebar" aria-label="Navigation">${sectionNav('')}<div class="rail-label">Settings</div>${personal.map(link).join('')}${admin.length ? `<div class="rail-label">Administration</div>${admin.map(link).join('')}` : ''}</aside>`;
+  const admin = state.member?.role === 'admin' && route !== 'account' && route !== 'profile';
+  return `<aside class="sidebar settings-sidebar" aria-label="Navigation">${sectionNav(admin ? 'admin' : route)}</aside>`;
 }
 
 /** Phones and the installed app: primary destinations in a bottom tab bar. */
@@ -781,8 +786,9 @@ function footer() {
   ];
   return `<nav class="tabbar" aria-label="Primary">${tabs.map(([href, glyph, label, active]) => `<a href="${href}" class="${active ? 'active' : ''}"${active ? ' aria-current="page"' : ''}>${glyph}<span>${label}</span></a>`).join('')}</nav>`;
 }
-function sidebar(workspace = false) {
+function libraryLinks(workspace = false) {
   const role = state.member?.role;
+  const here = primaryArea() === 'library';
   const base = workspace ? '#/workspace' : '#/browse';
   const docs = (workspace ? state.pages : state.published).filter(
     (p) => !p.deleted_at && p.kind !== 'release',
@@ -793,14 +799,14 @@ function sidebar(workspace = false) {
       .filter((f) => f.parent_id === parent)
       .map(
         (f) =>
-          `<a class="sidelink ${state.folder === f.id ? 'active' : ''}" style="--depth:${depth}" href="${base}?folder=${e(f.slug || f.id)}">${icon('folder')}<span>${e(f.name)}</span></a>${depth < 12 ? folderLinks(f.id, depth + 1) : ''}`,
+          `<a class="sidelink ${here && state.folder === f.id ? 'active' : ''}" style="--depth:${depth}" href="${base}?folder=${e(f.slug || f.id)}">${icon('folder')}<span>${e(f.name)}</span></a>${depth < 12 ? folderLinks(f.id, depth + 1) : ''}`,
       )
       .join('');
   const collections = state.types
     .filter((t) => t.key !== 'release')
     .map(
       (t) =>
-        `<a class="sidelink ${state.kind === t.key ? 'active' : ''}" href="${base}?kind=${t.key}">${toneIcon(t.icon, t.color)}<span>${e(t.name)}</span><small>${count(t.key)}</small></a>`,
+        `<a class="sidelink ${here && state.kind === t.key ? 'active' : ''}" href="${base}?kind=${t.key}">${toneIcon(t.icon, t.color)}<span>${e(t.name)}</span><small>${count(t.key)}</small></a>`,
     )
     .join('');
   const folders = folderLinks();
@@ -808,10 +814,13 @@ function sidebar(workspace = false) {
     .filter((t) => docs.some((p) => p.team_id === t.id))
     .map(
       (t) =>
-        `<a class="sidelink ${state.team === t.id ? 'active' : ''}" href="${base}?team=${e(t.slug)}">${icon('users')}<span>${e(t.name)}</span></a>`,
+        `<a class="sidelink ${here && state.team === t.id ? 'active' : ''}" href="${base}?team=${e(t.slug)}">${icon('users')}<span>${e(t.name)}</span></a>`,
     )
     .join('');
-  return `<aside class="sidebar library-sidebar" aria-label="Navigation">${sectionNav('library', `<a class="sidelink ${!state.kind && !state.folder && !state.team ? 'active' : ''}" href="${base}">${icon('grid')}<span>All</span><small>${docs.length}</small></a>${collections}${teamLinks ? `<div class="rail-label">Teams</div>${teamLinks}` : ''}${folders ? `<div class="rail-label">Folders</div>${folders}` : ''}${workspace && canEdit(role) ? `<a class="sidelink my-contributions" href="#/contributions">${icon('edit')}<span>My contributions</span></a>` : ''}`)}</aside>`;
+  return `<a class="sidelink ${here && !state.kind && !state.folder && !state.team ? 'active' : ''}" href="${base}">${icon('grid')}<span>All</span><small>${docs.length}</small></a>${collections}${teamLinks ? `<div class="rail-label">Teams</div>${teamLinks}` : ''}${folders ? `<div class="rail-label">Folders</div>${folders}` : ''}${workspace && canEdit(role) ? `<a class="sidelink my-contributions" href="#/contributions">${icon('edit')}<span>My contributions</span></a>` : ''}`;
+}
+function sidebar(workspace = false) {
+  return `<aside class="sidebar library-sidebar" aria-label="Navigation">${sectionNav('library', { library: libraryLinks(workspace) })}</aside>`;
 }
 
 function row(p, internal = false) {
@@ -940,12 +949,15 @@ function artifactFrame(page, draft = false, full = false) {
 }
 function documentReaderSidebar(page, peers, draft = false) {
   const type = state.types.find((item) => item.key === page.kind);
+  const area = primaryArea();
   return `<aside class="sidebar document-reader-sidebar" aria-label="Navigation">${sectionNav(
-    primaryArea(),
-    `
+    area,
+    {
+      [area === 'releases' ? 'releases' : 'library']: `
     <div class="document-nav-collection">${toneIcon(type?.icon || 'documentation', type?.color || 'slate')}<span>${e(type?.name || names[page.kind] || 'Documents')}</span></div>
     <nav aria-label="Collection pages">${peers.map((item) => `<a class="document-nav-page ${item.id === page.id ? 'active' : ''}" ${item.id === page.id ? 'aria-current="page"' : ''} href="${draft && item.id === page.id ? `#/preview/${item.id}` : `#/doc/${e(item.slug)}`}">${e(item.title)}</a>`).join('')}</nav>
     <div class="document-nav-footer"><a href="#/browse?kind=${encodeURIComponent(page.kind)}">Browse this collection ${icon('chevron')}</a></div>`,
+    },
   )}
   </aside>`;
 }
@@ -2251,7 +2263,7 @@ document.addEventListener('click', async (ev) => {
     const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     const apply = () => {
       document.documentElement.dataset.theme = theme;
-      localStorage.setItem('hoora-theme', theme);
+      localStorage.setItem('hoora-theme-v2', theme);
       b.innerHTML =
         icon(theme === 'dark' ? 'sun' : 'moon') +
         (b.closest('.account-menu, .profile-list')
@@ -2470,20 +2482,53 @@ document.addEventListener('click', (event) => {
 });
 
 /**
- * The sidebar's sections, the same on every page: Home, Release notes and Library. The
- * section you are in opens underneath it with its own links (platforms, collections).
+ * The sidebar, the same on every page and shaped by role: Home, Notifications, Release notes,
+ * Library, and Admin for admins. The section you are in is open; the arrow opens or folds the
+ * others, and a section's name goes to its first page (All platforms, All).
  */
-function sectionNav(active, inner = '') {
-  const library = canEdit(state.member?.role) ? '#/workspace' : '#/browse';
-  return [
+function sectionNav(active, inner = {}) {
+  const role = state.member?.role;
+  const unread = state.unreadNoticeCount;
+  const sections = [
     ['home', '#/home', 'grid', 'Home'],
-    ['releases', '#/releases', 'release', 'Release notes'],
-    ['library', library, 'book', 'Library'],
-  ]
-    .map(([key, href, glyph, label]) =>
-      key === active && inner
-        ? `<div class="rail-group"><a class="sidelink section-link active open" href="${href}" aria-current="true">${icon(glyph)}<span>${label}</span></a><button type="button" class="section-toggle" data-rail-fold="${key}" aria-expanded="true" aria-label="Hide ${label} links" title="Hide">${icon('chevron')}</button><div class="rail-section">${inner}</div></div>`
-        : `<a class="sidelink section-link ${key === active ? 'active' : ''}" href="${href}"${key === active ? ' aria-current="true"' : ''}>${icon(glyph)}<span>${label}</span></a>`,
+    [
+      'notifications',
+      '#/notifications',
+      'bell',
+      'Notifications',
+      unread
+        ? `<small class="nav-badge" aria-label="${unread} unread">${unread > 99 ? '99+' : unread}</small>`
+        : '',
+    ],
+    ['releases', '#/releases', 'release', 'Release notes', '', inner.releases ?? releaseLinks()],
+    [
+      'library',
+      canEdit(role) ? '#/workspace' : '#/browse',
+      'book',
+      'Library',
+      '',
+      inner.library ?? libraryLinks(canEdit(role)),
+    ],
+    ...(role === 'admin' ? [['admin', '#/access', 'settings', 'Admin', '', adminLinks()]] : []),
+  ];
+  return sections
+    .map(([key, href, glyph, label, extra = '', links = '']) => {
+      const here = key === active;
+      const link = `<a class="sidelink section-link${here ? ' active' : ''}${links ? ' open' : ''}" href="${href}"${here ? ' aria-current="true"' : ''}>${icon(glyph)}<span>${label}</span>${extra}</a>`;
+      if (!links) return link;
+      return `<div class="rail-group${here ? '' : ' folded'}">${link}<button type="button" class="section-toggle" data-rail-fold="${key}" aria-expanded="${here}" aria-label="${here ? 'Hide' : 'Show'} ${label} links" title="${here ? 'Hide' : 'Show'}">${icon('chevron')}</button><div class="rail-section">${links}</div></div>`;
+    })
+    .join('');
+}
+
+/** Admin pages, under Admin in the sidebar (admins only). */
+function adminLinks() {
+  const route = primaryArea();
+  return settingsLinks(state.member)
+    .filter(([key]) => key !== 'account')
+    .map(
+      ([key, glyph, label]) =>
+        `<a class="sidelink ${route === key ? 'active' : ''}" href="#/${key}"${route === key ? ' aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span></a>`,
     )
     .join('');
 }
@@ -2498,7 +2543,8 @@ function platformOrder(a, b) {
     state.projects.find((item) => item.id === p.id)?.position ?? p.position ?? Infinity;
   return position(a) - position(b) || a.name.localeCompare(b.name);
 }
-function releaseSidebar({ projectId = '', pageId = '', upcomingActive = false } = {}) {
+function releaseLinks({ projectId = '', upcomingActive = false } = {}) {
+  const here = primaryArea() === 'releases';
   const records = releaseRecords(true);
   const platforms = [
     ...new Map(
@@ -2517,7 +2563,10 @@ function releaseSidebar({ projectId = '', pageId = '', upcomingActive = false } 
     platformItems,
     platforms.findIndex((p) => p.id === projectId) >= 5,
   );
-  return `<aside class="sidebar release-sidebar" aria-label="Navigation">${sectionNav('releases', `<a class="sidelink ${!projectId && !upcomingActive ? 'active' : ''}" href="#/releases">${icon('grid')}<span>All platforms</span></a>${platformLinks}${state.member && (state.canUpcoming || canManageReleases(state.member?.role)) ? `<div class="rail-label">Planning${canManageReleases(state.member?.role) ? `<a class="iconbtn" href="#/upcoming?create=1" aria-label="Add upcoming release" title="Add upcoming release">${icon('plus')}</a>` : ''}</div><a class="sidelink ${upcomingActive ? 'active' : ''}" href="#/upcoming">${icon('clock')}<span>Upcoming releases</span></a>` : ''}`)}</aside>`;
+  return `<a class="sidelink ${here && !projectId && !upcomingActive ? 'active' : ''}" href="#/releases">${icon('grid')}<span>All platforms</span></a>${platformLinks}${state.member && (state.canUpcoming || canManageReleases(state.member?.role)) ? `<div class="rail-label">Planning${canManageReleases(state.member?.role) ? `<a class="iconbtn" href="#/upcoming?create=1" aria-label="Add upcoming release" title="Add upcoming release">${icon('plus')}</a>` : ''}</div><a class="sidelink ${upcomingActive ? 'active' : ''}" href="#/upcoming">${icon('clock')}<span>Upcoming releases</span></a>` : ''}`;
+}
+function releaseSidebar({ projectId = '', upcomingActive = false } = {}) {
+  return `<aside class="sidebar release-sidebar" aria-label="Navigation">${sectionNav('releases', { releases: releaseLinks({ projectId, upcomingActive }) })}</aside>`;
 }
 
 /** Releases an editor can still act on: never published, or with sections not yet published. */

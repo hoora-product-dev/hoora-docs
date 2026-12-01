@@ -1,5 +1,8 @@
 try {
-  document.documentElement.dataset.theme = localStorage.getItem('hoora-theme') || 'dark';
+  // Dark unless this person picked light themselves (the key changed on 1 Dec 2026, so earlier
+  // light choices start over in dark).
+  localStorage.removeItem('hoora-theme');
+  document.documentElement.dataset.theme = localStorage.getItem('hoora-theme-v2') || 'dark';
 } catch {
   document.documentElement.dataset.theme = 'dark';
 }

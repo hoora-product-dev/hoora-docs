@@ -288,7 +288,7 @@ body .maker-credit:hover span {
   }
 }
 /* An open section shows its heading in bold only: the highlight belongs to the link inside. */
-body .sidebar .section-link.open {
+body .sidebar .rail-group:not(.folded) > .section-link.open {
   background: transparent;
   box-shadow: none;
   color: var(--ink);
@@ -474,5 +474,220 @@ body .home-search {
 @media (prefers-reduced-motion: reduce) {
   .search-roll-caret {
     display: none;
+  }
+}
+
+/*
+ * Desktop: no top bar. Search sits at the top of the sidebar and you (photo, name, role) at
+ * the bottom; Notifications is a sidebar item with its unread count. Phones keep their top
+ * bar and bottom tabs, so these sidebar extras are hidden there.
+ */
+.rail-search,
+.rail-footer {
+  display: none;
+}
+.sidebar .nav-badge {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--danger, #e5484d);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+@media (min-width: 901px) {
+  body.has-rail .topbar {
+    display: none;
+  }
+  body.has-rail .layout {
+    min-height: 100dvh;
+  }
+  /* Sticky parts of a page (tabs, outline) now stick to the very top. */
+  body.has-rail .layout > main {
+    --header: 0px;
+  }
+  .has-rail .sidebar .rail-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 10px;
+    padding: 8px 10px 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--raised);
+    color: var(--muted);
+    font-size: 13px;
+    text-decoration: none;
+  }
+  .has-rail .sidebar .rail-search:hover {
+    border-color: color-mix(in srgb, var(--ink) 25%, var(--line));
+    color: var(--ink);
+  }
+  .rail-search .icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .rail-search kbd {
+    margin-left: auto;
+    padding: 1px 5px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--surface);
+    font: 500 10px/16px var(--font-mono, ui-monospace, monospace);
+    color: var(--muted);
+  }
+  .has-rail .sidebar .rail-footer {
+    position: sticky;
+    bottom: 0;
+    display: block;
+    margin-top: auto;
+    padding: 10px 0 4px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .rail-footer .account-menu {
+    position: relative;
+    display: block;
+  }
+  .rail-footer .account-menu > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: auto;
+    padding: 7px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .rail-footer .account-menu > summary:hover,
+  .rail-footer .account-menu[open] > summary {
+    background: var(--raised);
+  }
+  .rail-footer .account-menu > summary .user-avatar {
+    flex: none;
+    width: 32px;
+    height: 32px;
+  }
+  .account-menu-name {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+  }
+  .account-menu-name strong {
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .account-menu-name small {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .rail-footer .account-menu > summary > .icon {
+    color: var(--muted);
+  }
+  /* The menu opens upwards from the bottom of the sidebar. */
+  .rail-footer .account-menu-panel {
+    top: auto;
+    right: auto;
+    bottom: calc(100% + 6px);
+    left: 0;
+    width: 100%;
+    min-width: 220px;
+  }
+  /* Collapsed sidebar: icons only. */
+  .rail-collapsed .sidebar .rail-search {
+    justify-content: center;
+    padding: 9px 0;
+    border-color: transparent;
+    background: transparent;
+  }
+  .rail-collapsed .sidebar .rail-search > :not(.icon),
+  .rail-collapsed .sidebar .account-menu-name,
+  .rail-collapsed .sidebar .rail-footer .account-menu > summary > .icon {
+    display: none;
+  }
+  .rail-collapsed .sidebar .rail-footer .account-menu > summary {
+    justify-content: center;
+    padding: 6px 0;
+  }
+}
+
+/* Home: today's date above the greeting, then quick numbers that open what they count. */
+.home-date {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.home-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 28px 0 8px;
+}
+.home-stat {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.home-stat:hover {
+  background: var(--raised);
+}
+.home-stat-icon {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--raised);
+}
+.home-stat-icon .icon svg {
+  width: 18px;
+  height: 18px;
+}
+.home-stat strong {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.1;
+}
+.home-stat small {
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .home-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 22px;
+  }
+  .home-stat {
+    padding: 12px;
+  }
+  .home-stat-icon {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (min-width: 901px) and (hover: hover) {
+  /* The sidebar's scrollbar shows only while you are over the sidebar. */
+  .has-rail .sidebar {
+    scrollbar-color: transparent transparent;
+  }
+  .has-rail .sidebar:hover {
+    scrollbar-color: var(--line) transparent;
   }
 }

@@ -82,7 +82,7 @@ try {
     await ctx.addInitScript(
       ([s, t]) => {
         localStorage.setItem('hoora-session', JSON.stringify(s));
-        localStorage.setItem('hoora-theme', t);
+        localStorage.setItem('hoora-theme-v2', t);
       },
       [session, theme],
     );

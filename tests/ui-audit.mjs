@@ -37,7 +37,7 @@ try {
       viewport: { width: 1440, height: 1000 },
       reducedMotion: 'reduce',
     });
-    await ctx.addInitScript((value) => localStorage.setItem('hoora-theme', value), theme);
+    await ctx.addInitScript((value) => localStorage.setItem('hoora-theme-v2', value), theme);
     if (role === 'admin')
       await ctx.addInitScript(
         (s) => localStorage.setItem('hoora-session', JSON.stringify(s)),

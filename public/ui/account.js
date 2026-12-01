@@ -32,11 +32,15 @@ export function profilePage({ state, e, icon, avatar, theme, role }) {
   return `<main id="main" class="settings-content profile-page"><section class="profile-card"><span class="user-avatar profile-avatar">${avatar}</span><div class="profile-identity"><h1>${e(String(member.name || member.email).replace(/\s+/g, ' '))}</h1><p>${e(member.email)}</p>${role ? `<span class="badge published">${e(role)}</span>` : ''}</div></section><nav class="profile-list" aria-label="Settings">${links}</nav><div class="profile-list">${item(`${icon(theme === 'dark' ? 'sun' : 'moon')}<span>${theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>`, 'data-action="theme"')}${item(`${icon('logout')}<span>Sign out</span>`, 'data-action="logout"', ' danger')}</div></main>`;
 }
 
-export function accountMenu({ state, e, icon, avatar, theme }) {
+/** role: given in the sidebar, where the menu shows your name and role beside your photo. */
+export function accountMenu({ state, e, icon, avatar, theme, role = '' }) {
   const member = state.member;
   if (!member) return '';
-  const links = settingsLinks(member);
-  return `<details class="account-menu"><summary aria-label="Account and settings" title="${e(member.name || member.email)}"><span class="user-avatar">${avatar}</span></summary><div class="account-menu-panel"><div class="account-menu-identity"><strong>${e(member.name || member.email)}</strong><small>${e(member.email)}</small></div>${links
+  // In the sidebar (role given), admin pages already sit under Admin, so the menu keeps Account.
+  const links = settingsLinks(member).filter(
+    ([route]) => !role || member.role !== 'admin' || route === 'account',
+  );
+  return `<details class="account-menu"><summary aria-label="Account and settings" title="${e(member.name || member.email)}"><span class="user-avatar">${avatar}</span>${role ? `<span class="account-menu-name"><strong>${e(String(member.name || member.email).replace(/\s+/g, ' '))}</strong><small>${e(role)}</small></span>${icon('more')}` : ''}</summary><div class="account-menu-panel"><div class="account-menu-identity"><strong>${e(member.name || member.email)}</strong><small>${e(member.email)}</small></div>${links
     .map(([route, glyph, label]) => `<a href="#/${route}">${icon(glyph)}<span>${label}</span></a>`)
     .join(
       '',
