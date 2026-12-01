@@ -1115,3 +1115,7 @@ a.pager-step:hover {
   border-radius: 8px;
   font-size: 13px;
 }
+/* Release notes uses the same search-and-filters row as Library. */
+.list-toolbar.library-tools {
+  margin-bottom: 24px;
+}

@@ -751,10 +751,6 @@ function enhanceRail() {
       'beforeend',
       `<div class="rail-footer">${accountMenu({ state, e, icon, avatar: memberAvatar(), theme, role: roleName(state.member.role) })}</div>`,
     );
-    rail.insertAdjacentHTML(
-      'afterbegin',
-      `<a class="rail-search" href="#/search">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></a>`,
-    );
   }
   rail.insertAdjacentHTML(
     'afterbegin',
@@ -929,17 +925,20 @@ function releaseFilters(projectId = '') {
     ).values(),
   ].sort(platformOrder);
   const count = (p) => records.filter((r) => r.project.id === p.id).length;
-  return `<div class="list-toolbar">${filterMenu('Platform', [
-    { href: '#/releases', text: 'All platforms', active: !projectId },
-    ...platforms
-      .filter((p) => count(p) || p.id === projectId)
-      .map((p) => ({
-        href: `#/releases?project=${encodeURIComponent(p.slug || slugify(p.name))}`,
-        text: displayPlatformName(p.name),
-        glyph: icon(p.icon),
-        active: p.id === projectId,
-      })),
-  ])}${clearFilters(!!projectId, '#/releases')}</div>`;
+  return `<div class="list-toolbar library-tools"><label class="search compact"><span class="sr-only">Search release notes</span>${icon('search')}<input id="release-search" type="search" value="${e(state.query || '')}" placeholder="Search release notes…" autocomplete="off"></label>${filterMenu(
+    'Platform',
+    [
+      { href: '#/releases', text: 'All platforms', active: !projectId },
+      ...platforms
+        .filter((p) => count(p) || p.id === projectId)
+        .map((p) => ({
+          href: `#/releases?project=${encodeURIComponent(p.slug || slugify(p.name))}`,
+          text: displayPlatformName(p.name),
+          glyph: icon(p.icon),
+          active: p.id === projectId,
+        })),
+    ],
+  )}${clearFilters(!!projectId, '#/releases')}</div>`;
 }
 
 /**
@@ -2240,6 +2239,17 @@ function bind() {
       }
     });
   });
+  // Release notes search: the list updates while typing, showing every match.
+  document.getElementById('release-search')?.addEventListener('input', (ev) => {
+    state.query = ev.target.value;
+    const list = document.querySelector('.timeline-list');
+    if (!list) return;
+    const current = state.projects.find((p) => p.id === state.project) || null;
+    list.innerHTML = releaseListMarkup(
+      releaseListRecords(current || (state.project ? { id: state.project } : null)),
+    );
+    document.querySelector('.timeline-reader .pager')?.toggleAttribute('hidden', !!state.query);
+  });
   for (const id of ['public-search', 'workspace-search'])
     document.getElementById(id)?.addEventListener('input', (ev) => {
       state.query = ev.target.value;
@@ -2694,6 +2704,49 @@ function releaseWorkQueue(projectId = '') {
     .sort((a, b) => compareVersions(versionKey(a.page.version), versionKey(b.page.version)));
 }
 
+/**
+ * The published releases shown on Release notes: the chosen platform, matching the search
+ * (platform, version or title), newest first.
+ */
+function releaseListRecords(current) {
+  const query = (state.query || '').trim().toLowerCase();
+  return releaseRecords(true)
+    .filter((r) => !current || r.project.id === current.id)
+    .filter(
+      (r) =>
+        !query ||
+        `${displayPlatformName(r.project.name)} v${r.version} ${r.page.title || ''}`
+          .toLowerCase()
+          .includes(query),
+    )
+    .sort((a, b) => new Date(b.page.published_at) - new Date(a.page.published_at));
+}
+/** The list grouped by day: 20 at a time, or every match while searching. */
+function releaseListMarkup(records) {
+  const days = new Map();
+  for (const record of state.query ? records : pageSlice(records)) {
+    const day = record.page.published_at.slice(0, 10);
+    if (!days.has(day)) days.set(day, []);
+    days.get(day).push(record);
+  }
+  return (
+    [...days]
+      .map(
+        ([day, items]) =>
+          `<section class="timeline-day"><h2><time datetime="${day}">${date(day)}</time></h2><div class="timeline-day-items">${items
+            .map((r) => {
+              const version = r.version === 'Unversioned' ? 'Update' : 'v' + r.version,
+                link = publishedRoute(r.page, state.projects);
+              return `<a class="timeline-item" href="${link}">${toneIcon(r.project.icon, r.project.color)}<div class="release-row-copy"><h3>${e(displayPlatformName(r.project.name))} <span>· ${e(version)}</span></h3></div><span class="release-row-open" aria-hidden="true">${icon('chevron')}</span></a>`;
+            })
+            .join('')}</div></section>`,
+      )
+      .join('') ||
+    (state.query
+      ? empty('No matching releases', 'Try a platform name or a version number.')
+      : empty('No published releases yet', 'Published versions will appear here.'))
+  );
+}
 function releaseTimeline() {
   const all = releaseRecords(true);
   const applicationSource = [
@@ -2702,15 +2755,7 @@ function releaseTimeline() {
   ];
   const applications = [...new Map(applicationSource.map((p) => [p.id, p])).values()],
     current = applications.find((p) => p.id === state.project);
-  const records = all
-    .filter((r) => !current || r.project.id === current.id)
-    .sort((a, b) => new Date(b.page.published_at) - new Date(a.page.published_at));
-  const days = new Map();
-  for (const record of pageSlice(records)) {
-    const day = record.page.published_at.slice(0, 10);
-    if (!days.has(day)) days.set(day, []);
-    days.get(day).push(record);
-  }
+  const records = releaseListRecords(current);
   const platformName = (p) => displayPlatformName(p.name);
   const queue = releaseWorkQueue(current?.id);
   const canStart = canManageReleases(state.member?.role);
@@ -2723,20 +2768,7 @@ function releaseTimeline() {
         )
         .join('')}</section>`
     : '';
-  return `<div class="layout release-layout timeline-layout">${rail}<main id="main" class="release-reader timeline-reader"><div class="reader-heading"><div><h1>Release notes</h1></div><div class="toolbar-actions">${state.member && (state.canUpcoming || canManageReleases(state.member?.role)) ? `<a class="btn outline" href="#/upcoming">${icon('clock')}Upcoming</a>` : ''}${canStart ? `<button class="btn dark" data-action="new-release">${icon('plus')}New release</button>` : ''}</div></div>${releaseFilters(current?.id || '')}${work}<div class="timeline-list">${
-    [...days]
-      .map(
-        ([day, items]) =>
-          `<section class="timeline-day"><h2><time datetime="${day}">${date(day)}</time></h2><div class="timeline-day-items">${items
-            .map((r) => {
-              const version = r.version === 'Unversioned' ? 'Update' : 'v' + r.version,
-                link = publishedRoute(r.page, state.projects);
-              return `<a class="timeline-item" href="${link}">${toneIcon(r.project.icon, r.project.color)}<div class="release-row-copy"><h3>${e(platformName(r.project))} <span>· ${e(version)}</span></h3></div><span class="release-row-open" aria-hidden="true">${icon('chevron')}</span></a>`;
-            })
-            .join('')}</div></section>`,
-      )
-      .join('') || empty('No published releases yet', 'Published versions will appear here.')
-  }</div>${pager(records.length, (n) => (current ? `#/releases?project=${encodeURIComponent(current.slug || slugify(current.name))}&page=${n}` : `#/releases?page=${n}`))}</main></div>`;
+  return `<div class="layout release-layout timeline-layout">${rail}<main id="main" class="release-reader timeline-reader"><div class="reader-heading"><div><h1>Release notes</h1></div><div class="toolbar-actions">${state.member && (state.canUpcoming || canManageReleases(state.member?.role)) ? `<a class="btn outline" href="#/upcoming">${icon('clock')}Upcoming</a>` : ''}${canStart ? `<button class="btn dark" data-action="new-release">${icon('plus')}New release</button>` : ''}</div></div>${releaseFilters(current?.id || '')}${work}<div class="timeline-list">${releaseListMarkup(records)}</div>${pager(records.length, (n) => (current ? `#/releases?project=${encodeURIComponent(current.slug || slugify(current.name))}&page=${n}` : `#/releases?page=${n}`))}</main></div>`;
 }
 
 function updateReleaseSectionTabs() {
