@@ -768,6 +768,34 @@ function enhanceRail() {
       { passive: true },
     );
   }
+  wrapPageHero();
+}
+
+/**
+ * Every main page opens with the same header banner as Home: the page's title block (and a
+ * subtitle right after it) is placed inside it. Reading pages (a document, a release, the
+ * editor) keep their own layout.
+ */
+function wrapPageHero() {
+  const main = app.querySelector('.layout > main#main');
+  if (
+    !main ||
+    main.querySelector('.page-hero, .home-hero') ||
+    main.matches(
+      '.home, .document-reader, .editor, .native-release-reader, .profile-page, .article',
+    )
+  )
+    return;
+  const head = main.querySelector(
+    ':scope > .view-heading, :scope > .reader-heading, :scope > .notice-heading, :scope > .upcoming-release-header, :scope > h1',
+  );
+  if (!head) return;
+  const hero = document.createElement('section');
+  hero.className = 'page-hero';
+  head.before(hero);
+  hero.append(head);
+  const next = hero.nextElementSibling;
+  if (next?.matches('p.subtitle, p.muted, p.lede, .view-subtitle')) hero.append(next);
 }
 
 /** Settings pages share one sidebar: personal items first, administration after. */

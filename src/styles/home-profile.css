@@ -1396,3 +1396,51 @@ body .home > .page-end {
   max-width: calc(1040px - 2 * var(--page-gutter));
   padding-inline: 0;
 }
+
+/*
+ * One page width everywhere: Home, Release notes (list and each release), Upcoming, Library,
+ * Notifications, Search, Account and the admin pages all use the same centred column, so moving
+ * between pages never changes the width.
+ */
+:root {
+  --content-width: 1200px;
+}
+body .layout > main.home .home-body,
+body .layout > main.library-content,
+body .layout > main.settings-content,
+body .layout > main.content,
+body .layout > main.timeline-reader,
+body .layout > main.upcoming-page,
+body .layout > main.native-release-reader,
+body .layout > main.notifications-page,
+body .layout > main.account-content {
+  width: 100%;
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+body .home > .page-end {
+  max-width: calc(var(--content-width) - 2 * var(--page-gutter));
+}
+/* Inside the banner: headings and subtitles sit flush; the page's own top gap is not doubled. */
+.page-hero > .upcoming-release-header,
+.page-hero > h1 {
+  margin: 0;
+}
+.page-hero > p.subtitle,
+.page-hero > p.muted,
+.page-hero > p.lede {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.page-hero .view-heading p,
+.page-hero .reader-heading p {
+  color: var(--muted);
+}
+.page-hero > .notice-heading {
+  margin: 0;
+}
+.page-hero > .notice-heading h1 {
+  margin: 0;
+}
