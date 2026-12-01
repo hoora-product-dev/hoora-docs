@@ -287,7 +287,7 @@ test('Teams card says what the release email says, with links to the live site',
   assert.deepEqual(
     actions.map((action) => [action.title, action.url]),
     [
-      ['View all 6 changes', 'https://release.hoora.in/release-notes/5.13.0/customer-app'],
+      ['View all 6 changes', 'https://release.hoora.in/release-notes/customer-app/5.13.0'],
       ['Install Hoora Releases', 'https://release.hoora.in/install'],
     ],
   );

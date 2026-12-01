@@ -9,7 +9,7 @@ export function publishedPath(page) {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
     if (/^[a-z0-9][a-z0-9.-]*$/.test(version) && application)
-      return `/release-notes/${encodeURIComponent(version)}/${encodeURIComponent(application)}`;
+      return `/release-notes/${encodeURIComponent(application)}/${encodeURIComponent(version)}`;
   }
   return `/docs/${encodeURIComponent(page.slug)}`;
 }

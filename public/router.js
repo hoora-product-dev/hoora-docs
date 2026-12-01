@@ -24,7 +24,7 @@ export function publishedRoute(page, projects = []) {
         .replace(/^-|-$/g, '');
     const version = String(page.version).replace(/^v(?=\d)/i, '');
     if (projectSlug && /^[a-z0-9][a-z0-9.-]*$/.test(version))
-      return `#/release-notes/${encodeURIComponent(version)}/${encodeURIComponent(projectSlug)}`;
+      return `#/release-notes/${encodeURIComponent(projectSlug)}/${encodeURIComponent(version)}`;
   }
   return `#/doc/${encodeURIComponent(page?.slug || '')}`;
 }

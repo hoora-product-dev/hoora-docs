@@ -130,7 +130,7 @@ try {
   await p.getByRole('heading', { name: 'Version 1.2.3', exact: true }).waitFor();
   await p.getByLabel('More actions', { exact: true }).click();
   await p.getByRole('link', { name: 'View published', exact: true }).click();
-  await p.waitForURL('**/release-notes/1.2.3/release-ui-' + suffix);
+  await p.waitForURL('**/release-notes/release-ui-' + suffix + '/1.2.3');
   await p.locator('.native-release-document').waitFor();
   await p.getByRole('heading', { name: 'Improved booking workflow', exact: true }).waitFor();
   await p.locator('#app[aria-busy="false"]').waitFor();

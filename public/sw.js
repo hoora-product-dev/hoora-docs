@@ -30,7 +30,7 @@ self.addEventListener('push', (event) => {
         url:
           typeof data.url === 'string' &&
           (/^\/docs\/[a-z0-9-]+$/.test(data.url) ||
-            /^\/release-notes\/[a-z0-9][a-z0-9.-]*\/[a-z0-9-]+$/.test(data.url))
+            /^\/release-notes\/[a-z0-9][a-z0-9.-]*\/[a-z0-9][a-z0-9.-]*$/.test(data.url))
             ? data.url
             : '/notifications',
       },

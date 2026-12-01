@@ -11,7 +11,7 @@ test('published releases use version and application URLs', () => {
     version: 'v5.12.0',
     project_id: project.id,
   };
-  assert.equal(routeUrl(publishedRoute(release, [project])), '/release-notes/5.12.0/customer-app');
+  assert.equal(routeUrl(publishedRoute(release, [project])), '/release-notes/customer-app/5.12.0');
   assert.equal(
     routeUrl(
       publishedRoute(
@@ -19,7 +19,7 @@ test('published releases use version and application URLs', () => {
         [],
       ),
     ),
-    '/release-notes/5.12.0/customer-app',
+    '/release-notes/customer-app/5.12.0',
   );
   assert.equal(
     routeUrl(
@@ -27,7 +27,7 @@ test('published releases use version and application URLs', () => {
         { id: 'app-1', slug: 'renamed-app' },
       ]),
     ),
-    '/release-notes/5.12.0/renamed-app',
+    '/release-notes/renamed-app/5.12.0',
     'The stored platform slug is the single source; display names never change URLs',
   );
   assert.equal(
@@ -36,6 +36,6 @@ test('published releases use version and application URLs', () => {
   );
   assert.equal(
     publishedPath({ ...release, release_snapshot: { project: 'Customer App' } }),
-    '/release-notes/5.12.0/customer-app',
+    '/release-notes/customer-app/5.12.0',
   );
 });

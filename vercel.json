@@ -124,7 +124,7 @@
       "destination": "/api/preview?type=page&page=home"
     },
     {
-      "source": "/release-notes/:version/:application",
+      "source": "/release-notes/:application/:version",
       "destination": "/api/preview?type=release&version=:version&application=:application"
     },
     {

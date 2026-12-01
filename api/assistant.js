@@ -302,7 +302,7 @@ export default async function handler(req, res) {
       kind: row.kind,
       url:
         row.kind === 'release' && row.version && row.release_snapshot?.project_slug
-          ? `/release-notes/${encodeURIComponent(String(row.version).replace(/^v(?=\d)/i, ''))}/${encodeURIComponent(row.release_snapshot.project_slug)}`
+          ? `/release-notes/${encodeURIComponent(row.release_snapshot.project_slug)}/${encodeURIComponent(String(row.version).replace(/^v(?=\d)/i, ''))}`
           : `/docs/${encodeURIComponent(row.slug)}`,
     }));
     const upcomingSources = upcoming.releases

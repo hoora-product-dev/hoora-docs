@@ -1,0 +1,118 @@
+/**
+ * Reading pages (release notes and documents): gives the rendered Markdown a clear structure
+ * without changing its words.
+ *   - Each change ("1. HCUS-1961 — Title" and what follows it) becomes a card, with the
+ *     ticket key as a chip.
+ *   - "Status: Done · Ticket: Open in Jira" becomes a row with a coloured status chip.
+ *   - A paragraph that is only a bold label ("What changed") becomes a small label.
+ *   - Status headings ("✅ Released") become section labels; tables scroll on narrow screens.
+ * Safe to run more than once.
+ */
+const TICKET = /\b([A-Z][A-Z0-9]{1,9}-\d{1,6})\b/;
+const STATUS_TONE = [
+  [/done|released|shipped|live|complete/i, 'good'],
+  [/progress|review|testing|qa|pending|planned/i, 'warn'],
+  [/blocked|failed|rolled back|reverted|cancel/i, 'bad'],
+];
+
+function chipFor(text) {
+  const value = text.trim();
+  const tone = STATUS_TONE.find(([pattern]) => pattern.test(value))?.[1] || 'neutral';
+  const chip = document.createElement('span');
+  chip.className = `status-chip status-${tone}`;
+  chip.textContent = value;
+  return chip;
+}
+
+/** "1. HCUS-1961 — Title": the number fades, the key becomes a chip, the title stays. */
+function decorateChangeHeading(heading) {
+  const text = heading.textContent;
+  const key = text.match(TICKET)?.[1];
+  if (!key) return;
+  const title = text
+    .replace(/^\s*\d+[.)]\s*/, '')
+    .replace(key, '')
+    .replace(/^\s*[—–:-]\s*/, '')
+    .trim();
+  const chip = document.createElement('span');
+  chip.className = 'ticket-key';
+  chip.textContent = key;
+  const name = document.createElement('span');
+  name.className = 'change-title';
+  name.textContent = title || text.trim();
+  heading.replaceChildren(chip, name);
+}
+
+/** "Status: Done · Ticket: Open in Jira" as a tidy row of labelled values. */
+function decorateMeta(paragraph) {
+  const labels = [...paragraph.querySelectorAll(':scope > strong')];
+  if (!labels.length || !/^status:?$/i.test(labels[0].textContent.trim())) return;
+  paragraph.classList.add('change-meta');
+  for (const label of labels) {
+    label.classList.add('meta-label');
+    label.textContent = label.textContent.replace(/:\s*$/, '');
+    if (/^status$/i.test(label.textContent.trim())) {
+      const value = label.nextSibling;
+      if (value?.nodeType === Node.TEXT_NODE) {
+        const [status, ...rest] = value.textContent.split('·');
+        value.replaceWith(
+          chipFor(status),
+          ...(rest.length ? [document.createTextNode('·' + rest.join('·'))] : []),
+        );
+      }
+    }
+  }
+  // The separators between items become spacing.
+  for (const node of [...paragraph.childNodes])
+    if (node.nodeType === Node.TEXT_NODE && /^\s*·\s*$/.test(node.textContent))
+      node.replaceWith(Object.assign(document.createElement('span'), { className: 'meta-gap' }));
+}
+
+function enhance(prose) {
+  if (prose.dataset.enhanced) return;
+  prose.dataset.enhanced = 'true';
+  for (const p of prose.querySelectorAll('p')) {
+    const only = p.children.length === 1 && p.firstElementChild.tagName === 'STRONG';
+    if (only && p.textContent.trim() === p.firstElementChild.textContent.trim())
+      p.classList.add('prose-label');
+    else decorateMeta(p);
+  }
+  for (const h of prose.querySelectorAll('h2, h3'))
+    if (
+      /^[\s✅🚀🟢🟡🔴⏳✔️☑️]*\b(released|shipped|in progress|planned|upcoming|known issues|fixed|bug fixes)\b/i.test(
+        h.textContent,
+      )
+    )
+      h.classList.add('prose-status');
+  // A change: a heading with a ticket key, and everything after it up to the next heading or rule.
+  for (const heading of [...prose.querySelectorAll('h3, h4')]) {
+    if (!TICKET.test(heading.textContent) || heading.closest('.change-card')) continue;
+    const card = document.createElement('section');
+    card.className = 'change-card';
+    heading.before(card);
+    let next = heading.nextSibling;
+    card.append(heading);
+    while (next && !(next.nodeType === 1 && /^(H1|H2|H3|H4|HR)$/.test(next.tagName))) {
+      const after = next.nextSibling;
+      card.append(next);
+      next = after;
+    }
+    if (next?.tagName === 'HR') next.remove();
+    heading.classList.add('change-heading');
+    decorateChangeHeading(heading);
+  }
+  for (const table of prose.querySelectorAll('table')) {
+    if (table.parentElement.classList.contains('table-scroll')) continue;
+    const wrap = document.createElement('div');
+    wrap.className = 'table-scroll';
+    table.before(wrap);
+    wrap.append(table);
+  }
+}
+
+export function enhanceProse(root = document) {
+  for (const prose of root.querySelectorAll(
+    '.release-change-copy, .document-prose, .upcoming-ticket-description',
+  ))
+    enhance(prose);
+}

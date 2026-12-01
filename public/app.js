@@ -24,6 +24,7 @@ import { homePage } from './pages/home.js';
 import { bindSourceFiles } from './editor/clipboard.js';
 import { createLoading } from './ui/loading.js';
 import { rollingHint } from './ui/search-hint.js';
+import { enhanceProse } from './ui/prose.js';
 import {
   escapeHtml as e,
   slugify,
@@ -1311,10 +1312,13 @@ function currentPublishedPage() {
   if (parts[0] === '#' || parts[0] === '') parts.shift();
   if (parts[0] === 'doc')
     return state.published.find((item) => item.slug === decodeURIComponent(parts[1] || ''));
-  if (parts[0] === 'release-notes')
+  if (parts[0] === 'release-notes') {
+    const versionFirst = /^v?\d/i.test(parts[1] || '') && !/^v?\d/i.test(parts[2] || '');
+    const [platform, version] = versionFirst ? [parts[2], parts[1]] : [parts[1], parts[2]];
     return releaseRecords(true).find(
-      (r) => publishedRoute(r.page, state.projects) === `#/release-notes/${parts[1]}/${parts[2]}`,
+      (r) => publishedRoute(r.page, state.projects) === `#/release-notes/${platform}/${version}`,
     )?.page;
+  }
   return null;
 }
 
@@ -1357,13 +1361,19 @@ async function render() {
     return render();
   }
   if (route === 'release-notes') {
-    const version = decodeURIComponent(id || ''),
-      projectSlug = decodeURIComponent(routeParts[2] || '');
+    // /release-notes/<platform>/<version>; older links had the version first.
+    const first = decodeURIComponent(id || ''),
+      second = decodeURIComponent(routeParts[2] || '');
+    const versionFirst = /^v?\d/i.test(first) && !/^v?\d/i.test(second);
+    const version = versionFirst ? first : second,
+      projectSlug = versionFirst ? second : first;
+    const wanted = `#/release-notes/${encodeURIComponent(projectSlug)}/${encodeURIComponent(version)}`;
     const match = releaseRecords(true).find(
-      (r) =>
-        publishedRoute(r.page, state.projects) ===
-        `#/release-notes/${encodeURIComponent(version)}/${encodeURIComponent(projectSlug)}`,
+      (r) => publishedRoute(r.page, state.projects) === wanted,
     );
+    if (match && versionFirst) {
+      history.replaceState(null, '', routeUrl(wanted) + (search ? '?' + search : ''));
+    }
     route = 'doc';
     id = match?.page.slug || '__release_unavailable__';
   }
@@ -2218,6 +2228,8 @@ document.addEventListener('click', (ev) => {
   }
 });
 function bind() {
+  // Reading pages: changes as cards, status chips, scrollable tables.
+  enhanceProse(app);
   bindReleaseDetails();
   bindSearchPage({ state, service: searchService, e, names });
   // Home search: "Search for" then, typed out: SOPs, each platform, and latest versions.

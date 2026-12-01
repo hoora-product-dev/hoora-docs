@@ -1905,3 +1905,280 @@ body .profile-card {
     margin-bottom: 18px;
   }
 }
+
+/*
+ * Reading pages, one system for the whole site (release notes, SOPs, documents, upcoming
+ * tickets): 16px text at 1.65 line height in a ~72-character column, a clear heading scale,
+ * each change as a card with its ticket key and a coloured status, tidy links, code, quotes
+ * and tables.
+ */
+:root {
+  --status-good: #15803d;
+  --status-warn: #b45309;
+  --status-bad: #b42318;
+}
+:root[data-theme='dark'] {
+  --status-good: #4ade80;
+  --status-warn: #fbbf24;
+  --status-bad: #f28b82;
+}
+body :is(.release-change-copy, .document-prose, .upcoming-ticket-description) {
+  max-width: 72ch;
+  font-size: 16px;
+  line-height: 1.65;
+  color: color-mix(in srgb, var(--ink) 90%, var(--surface));
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) > :first-child {
+  margin-top: 0;
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) :is(p, ul, ol) {
+  margin: 0 0 14px;
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) :is(ul, ol) {
+  padding-left: 22px;
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) li {
+  margin: 6px 0;
+  padding-left: 2px;
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) li::marker {
+  color: var(--muted);
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) h2 {
+  margin: 32px 0 12px;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) h3 {
+  margin: 28px 0 10px;
+  font-size: 18px;
+  font-weight: 620;
+  line-height: 1.35;
+  color: var(--ink);
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) h4 {
+  margin: 22px 0 8px;
+  font-size: 16px;
+  font-weight: 620;
+  line-height: 1.4;
+  color: var(--ink);
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent);
+  text-underline-offset: 3px;
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) a:hover {
+  text-decoration-color: var(--ink);
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) :not(pre) > code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--raised);
+  font-size: 0.88em;
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) pre {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) blockquote {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-left: 3px solid color-mix(in srgb, #ff3b30 55%, var(--line));
+  border-radius: 0 8px 8px 0;
+  background: var(--raised);
+  color: var(--ink);
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) blockquote > :last-child {
+  margin-bottom: 0;
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) hr {
+  margin: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+.table-scroll {
+  margin: 0 0 14px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.table-scroll table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table-scroll :is(th, td) {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.table-scroll th {
+  background: var(--raised);
+  font-weight: 600;
+}
+.table-scroll tr:last-child td {
+  border-bottom: 0;
+}
+/* Release notes: the repeated release title inside each section stays quiet. */
+.release-change-copy > h2:first-child {
+  margin: 0 0 2px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.release-change-copy > h2:first-child + p > em:only-child {
+  font-size: 13px;
+  font-style: normal;
+  color: var(--muted);
+}
+/* Status headings ("✅ Released") as a clear label. */
+:is(.release-change-copy, .document-prose) :is(h2, h3).prose-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 22px 0 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status-good) 14%, transparent);
+  color: var(--status-good);
+  font-size: 13px;
+  font-weight: 650;
+}
+/* A bold-only paragraph ("What changed") is a small label. */
+:is(.release-change-copy, .document-prose, .upcoming-ticket-description) p.prose-label {
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+/* Each change: a card with its ticket key, title, status row and what changed. */
+.change-card {
+  margin: 0 0 12px;
+  padding: 16px 18px 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--raised) 45%, var(--surface));
+}
+.change-card > .change-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.ticket-key {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font:
+    600 12px/20px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+}
+.change-title {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+.change-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.change-meta .meta-label {
+  font-weight: 500;
+  color: var(--muted);
+}
+.change-meta .meta-gap {
+  width: 10px;
+}
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 20px;
+}
+.status-good {
+  background: color-mix(in srgb, var(--status-good) 14%, transparent);
+  color: var(--status-good);
+}
+.status-warn {
+  background: color-mix(in srgb, var(--status-warn) 16%, transparent);
+  color: var(--status-warn);
+}
+.status-bad {
+  background: color-mix(in srgb, var(--status-bad) 14%, transparent);
+  color: var(--status-bad);
+}
+.status-neutral {
+  background: var(--raised);
+  color: var(--ink);
+}
+@media (max-width: 700px) {
+  body :is(.release-change-copy, .document-prose, .upcoming-ticket-description) {
+    font-size: 15px;
+  }
+  .change-card {
+    padding: 14px 14px 4px;
+  }
+  :is(.release-change-copy, .document-prose, .upcoming-ticket-description) h2 {
+    font-size: 20px;
+  }
+}
+/* The reading size wins over older, more specific rules for paragraphs and lists. */
+body .native-release-reader :is(.release-change-copy, .document-prose) :is(p, li),
+body .document-reader .document-prose :is(p, li),
+body .upcoming-ticket-description :is(p, li) {
+  font-size: 16px;
+  line-height: 1.65;
+}
+body .native-release-reader .release-change-copy p.prose-label,
+body .document-reader .document-prose p.prose-label {
+  font-size: 13px;
+}
+body .native-release-reader .release-change-copy .change-meta,
+body .document-reader .document-prose .change-meta {
+  font-size: 13px;
+}
+/* A card starts with its title: no gap above it. */
+body .release-change-copy .change-card > .change-heading,
+body .document-prose .change-card > .change-heading {
+  margin: 0 0 8px;
+  padding: 0;
+}
+body .change-card > :last-child {
+  margin-bottom: 10px;
+}
+@media (max-width: 700px) {
+  body .native-release-reader :is(.release-change-copy, .document-prose) :is(p, li),
+  body .document-reader .document-prose :is(p, li) {
+    font-size: 15px;
+  }
+}

@@ -74,7 +74,11 @@ export function releaseCard({ platform, version, publishedAt, entries = [] }) {
 }
 
 async function describe(call, target) {
-  const { type, slug, version, application } = target;
+  const { type, slug } = target;
+  // Links read /release-notes/<platform>/<version>; older links had the version first.
+  let { version, application } = target;
+  if (/^v?\d/i.test(application || '') && !/^v?\d/i.test(version || ''))
+    [version, application] = [application, version];
   if (type === 'release' && slugShape.test(application) && versionShape.test(version)) {
     const [project] = await call(
       `/rest/v1/docs_projects?slug=eq.${application}&select=name&limit=1`,
@@ -91,7 +95,7 @@ async function describe(call, target) {
         publishedAt: live ? page.published_at : null,
         entries: live ? page.release_snapshot?.entries : [],
       }),
-      path: `/release-notes/${version}/${application}`,
+      path: `/release-notes/${application}/${version}`,
       image: { kind: 'release', version, application, v: stamp(live && page.updated_at) },
     };
   }

@@ -163,7 +163,7 @@ test('Latest release metadata survives long documents and a failed primary reach
     res,
   );
   assert.equal(res.code, 200);
-  assert.equal(res.data.sources[0].url, '/release-notes/8.0.0/customer-app');
+  assert.equal(res.data.sources[0].url, '/release-notes/customer-app/8.0.0');
   assert.deepEqual(models, ['openai/gpt-5.4-nano', 'openai/gpt-5-mini']);
 });
 test('An inaccessible document never enters the generation context', async (t) => {
