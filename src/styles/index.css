@@ -12,6 +12,7 @@
 @import './layout.css';
 @import './navigation.css';
 @import './editor.css';
+@import './github-markdown.generated.css';
 @import './releases.css';
 @import './assistant.css';
 @import './shell.css';

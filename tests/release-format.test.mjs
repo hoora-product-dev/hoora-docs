@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { normalizeReleaseNote, cleanMarkdown } from '../server/release-format.js';
+
+const jira = 'https://hooratechteam.atlassian.net/browse/';
+
+test('Older notes take the standard format and keep every word', () => {
+  const before = `## Car wash and packages
+
+### 1. [HCUS-1538](${jira}HCUS-1538) · Instant Wash Convergence
+
+- Integrated Instant Wash into the regular booking journey.
+
+**Evidence:** [QA Video](https://example.com/v)`;
+  const after = normalizeReleaseNote(before);
+  assert.equal(
+    after,
+    `## Car wash and packages
+
+### 1. HCUS-1538 — Instant Wash Convergence
+
+**Status:** Done · **Ticket:** [Open in Jira](${jira}HCUS-1538)
+
+**What changed**
+
+- Integrated Instant Wash into the regular booking journey.
+
+**Evidence:** [QA Video](https://example.com/v)
+`,
+  );
+});
+
+test('Note titles, sprint lines, status groups, dividers and footers are removed; numbering runs on', () => {
+  const before = `# Hoora Customer App — Release 5.13.0
+
+*Sprint 5.13.0 · Customer App*
+
+## ✅ Released
+
+### 1. HCUS-1 — First &amp; best
+
+**Status:** \`Done\`  ·  **Ticket:** [Open in Jira](${jira}HCUS-1)
+
+**What changed**
+
+- One.
+
+---
+
+## 🚧 In progress
+
+### 1. HCUS-2 — Second
+
+- Two.
+
+## Contributors
+
+Product & Tech Team
+
+© Hoora`;
+  const after = normalizeReleaseNote(before);
+  assert.match(after, /^### 1\. HCUS-1 — First & best$/m);
+  assert.match(after, /^### 2\. HCUS-2 — Second$/m);
+  assert.match(after, /^\*\*Status:\*\* In progress · \*\*Ticket:\*\*/m);
+  for (const gone of ['# Hoora', 'Sprint', 'Released', 'Contributors', '©', '---'])
+    assert.ok(!after.includes(gone), gone);
+});
+
+test('Paragraph-style changes get their title from Jira and their text as bullets', () => {
+  const after = normalizeReleaseNote(
+    '## HADM – Admin Panel\n\n**HADM-735 (Done) -** Added tiers. Partners see their tier.',
+    { 'HADM-735': { summary: 'CLONE - Partner Tiering', category: 'done' } },
+  );
+  assert.match(after, /^### 1\. HADM-735 — Partner Tiering$/m);
+  assert.match(after, /^- Added tiers\.$/m);
+  assert.match(after, /^- Partners see their tier\.$/m);
+});
+
+test('Jira only fills a missing status; a status written in the note wins', () => {
+  const tickets = { 'HCUS-9': { category: 'indeterminate' }, 'HCUS-8': { category: 'new' } };
+  const after = normalizeReleaseNote(
+    `### 1. HCUS-9 — A\n\n- a\n\n### 2. HCUS-8 — B\n\n**Status:** Done\n\n- b`,
+    tickets,
+  );
+  assert.match(after, /HCUS-9 — A\n\n\*\*Status:\*\* In progress/);
+  assert.match(after, /HCUS-8 — B\n\n\*\*Status:\*\* Done/);
+});
+
+test('Formatting twice changes nothing', () => {
+  const once = normalizeReleaseNote(
+    '### 1. Garage onboarding\n\n- Added OTP.\n\n## Impact\n\nFaster.',
+  );
+  assert.equal(normalizeReleaseNote(once), once);
+  assert.match(once, /^### 1\. Garage onboarding$/m);
+});
+
+test('Only a model answer with changes is accepted', () => {
+  assert.equal(cleanMarkdown('Sorry, I cannot help.'), null);
+  assert.equal(cleanMarkdown('```markdown\n### 1. A\n```'), '### 1. A');
+});

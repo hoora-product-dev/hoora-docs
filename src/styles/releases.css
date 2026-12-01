@@ -242,10 +242,7 @@
   letter-spacing: -0.015em;
 }
 .release-change-copy {
-  max-width: 84ch;
-  margin: 13px 0 0 39px;
-  font-size: 14px;
-  line-height: 1.75;
+  margin: 13px 0 0;
 }
 .release-change-copy > :first-child {
   margin-top: 0;
@@ -419,34 +416,6 @@ a.timeline-item:focus-visible {
   border: 0;
   padding: 4px 0 0;
   background: transparent;
-}
-/* Markdown headings render one level down: ## -> h3 (group), ### -> h4 (change). */
-.native-release-body .release-change-copy h3,
-.release-editor .live-preview h3 {
-  margin: 34px 0 6px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-.native-release-body .release-change-copy > h3:first-child {
-  margin-top: 6px;
-}
-.native-release-body .release-change-copy h4,
-.release-editor .live-preview h4 {
-  margin: 28px 0 2px;
-  font-size: 15px;
-  font-weight: 620;
-  line-height: 1.45;
-  letter-spacing: -0.01em;
-}
-.native-release-body .release-change-copy h4 + p,
-.release-editor .live-preview h4 + p {
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: 12px;
 }
 .release-missing {
   margin-top: 40px;

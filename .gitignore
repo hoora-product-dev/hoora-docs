@@ -11,6 +11,7 @@ research/
 public/vendor/
 public/fonts/
 public/fonts.css
+src/styles/github-markdown.generated.css
 test-results/
 .playwright-mcp/
 

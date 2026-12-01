@@ -1907,10 +1907,9 @@ body .profile-card {
 }
 
 /*
- * Reading pages, one system for the whole site (release notes, SOPs, documents, upcoming
- * tickets): 16px text at 1.65 line height in a ~72-character column, a clear heading scale,
- * each change as a card with its ticket key and a coloured status, tidy links, code, quotes
- * and tables.
+ * Reading pages (release notes, SOPs, documents, upcoming tickets) use github-markdown-css
+ * (.markdown-body) for the text: the familiar GitHub Markdown look. Around it: the app's own
+ * font, no background, a comfortable column, and no boxes inside boxes.
  */
 :root {
   --status-good: #15803d;
@@ -1922,173 +1921,91 @@ body .profile-card {
   --status-warn: #fbbf24;
   --status-bad: #f28b82;
 }
-body :is(.release-change-copy, .document-prose, .upcoming-ticket-description) {
-  max-width: 72ch;
+html[data-theme] .markdown-body.markdown-body {
+  max-width: 780px;
+  background: transparent;
+  font-family: inherit;
   font-size: 16px;
-  line-height: 1.65;
-  color: color-mix(in srgb, var(--ink) 90%, var(--surface));
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) > :first-child {
-  margin-top: 0;
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) :is(p, ul, ol) {
-  margin: 0 0 14px;
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) :is(ul, ol) {
-  padding-left: 22px;
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) li {
-  margin: 6px 0;
-  padding-left: 2px;
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) li::marker {
-  color: var(--muted);
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) h2 {
-  margin: 32px 0 12px;
-  font-size: 22px;
-  font-weight: 650;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) h3 {
-  margin: 28px 0 10px;
-  font-size: 18px;
-  font-weight: 620;
-  line-height: 1.35;
-  color: var(--ink);
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) h4 {
-  margin: 22px 0 8px;
-  font-size: 16px;
-  font-weight: 620;
-  line-height: 1.4;
-  color: var(--ink);
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) a {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent);
-  text-underline-offset: 3px;
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) a:hover {
-  text-decoration-color: var(--ink);
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) :not(pre) > code {
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--raised);
-  font-size: 0.88em;
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) pre {
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--raised);
-  overflow-x: auto;
-  font-size: 13px;
   line-height: 1.6;
 }
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) blockquote {
-  margin: 0 0 14px;
-  padding: 10px 14px;
-  border-left: 3px solid color-mix(in srgb, #ff3b30 55%, var(--line));
-  border-radius: 0 8px 8px 0;
-  background: var(--raised);
-  color: var(--ink);
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) blockquote > :last-child {
-  margin-bottom: 0;
-}
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) hr {
-  margin: 24px 0;
+/* Release page: each section is an open block that starts with its heading row. */
+body .native-release-body .release-section {
+  margin-top: 44px;
+  padding: 0;
   border: 0;
-  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
 }
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) img {
-  max-width: 100%;
-  height: auto;
-  border-radius: 10px;
+body .native-release-body .release-section:first-child {
+  margin-top: 4px;
 }
-.table-scroll {
-  margin: 0 0 14px;
-  overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-.table-scroll table {
-  width: 100%;
-  margin: 0;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-.table-scroll :is(th, td) {
-  padding: 9px 12px;
+body .native-release-body .release-section-heading {
+  margin-bottom: 16px;
+  padding: 0 0 12px;
   border-bottom: 1px solid var(--line);
-  text-align: left;
-  vertical-align: top;
 }
-.table-scroll th {
-  background: var(--raised);
-  font-weight: 600;
+body .native-release-body .release-section-heading h2 {
+  font-size: 20px;
 }
-.table-scroll tr:last-child td {
-  border-bottom: 0;
+body .native-release-body :is(.release-change, .release-change-complete) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
-/* Release notes: the repeated release title inside each section stays quiet. */
-.release-change-copy > h2:first-child {
+/* The title repeated inside each section and its sprint line stay quiet. */
+html[data-theme] .release-change-copy.markdown-body.markdown-body > h2:first-child {
   margin: 0 0 2px;
-  font-size: 15px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: 14px;
   font-weight: 600;
-  color: var(--muted);
 }
-.release-change-copy > h2:first-child + p > em:only-child {
+html[data-theme] .release-change-copy.markdown-body.markdown-body > h2:first-child + p {
+  margin-bottom: 16px;
+  color: var(--muted);
   font-size: 13px;
-  font-style: normal;
-  color: var(--muted);
 }
-/* Status headings ("✅ Released") as a clear label. */
-:is(.release-change-copy, .document-prose) :is(h2, h3).prose-status {
+html[data-theme] .release-change-copy.markdown-body.markdown-body > h2:first-child + p em {
+  font-style: normal;
+}
+/* A status heading ("✅ Released") is a label. */
+html[data-theme] .markdown-body.markdown-body :is(h2, h3).prose-status {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 22px 0 12px;
-  padding: 4px 12px;
+  margin: 8px 0 4px;
+  padding: 3px 12px;
+  border: 0;
   border-radius: 999px;
   background: color-mix(in srgb, var(--status-good) 14%, transparent);
   color: var(--status-good);
   font-size: 13px;
   font-weight: 650;
 }
-/* A bold-only paragraph ("What changed") is a small label. */
-:is(.release-change-copy, .document-prose, .upcoming-ticket-description) p.prose-label {
-  margin: 12px 0 4px;
-  color: var(--muted);
-  font-size: 13px;
+/* Each change: separated by a thin line, not boxed. */
+html[data-theme] .markdown-body.markdown-body .change-card {
+  padding: 18px 0 4px;
+  border-top: 1px solid var(--line);
 }
-/* Each change: a card with its ticket key, title, status row and what changed. */
-.change-card {
-  margin: 0 0 12px;
-  padding: 16px 18px 6px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--raised) 45%, var(--surface));
-}
-.change-card > .change-heading {
+html[data-theme] .markdown-body.markdown-body .change-card > .change-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px 10px;
   margin: 0 0 8px;
-  font-size: 16px;
+  padding: 0;
+  border: 0;
+  font-size: 17px;
+  line-height: 1.4;
 }
-.ticket-key {
+html[data-theme] .markdown-body.markdown-body .ticket-key {
   flex: none;
   padding: 1px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--surface);
+  background: var(--raised);
   color: var(--muted);
   font:
     600 12px/20px ui-monospace,
@@ -2097,24 +2014,29 @@ body :is(.release-change-copy, .document-prose, .upcoming-ticket-description) {
     Consolas,
     monospace;
 }
-.change-title {
+html[data-theme] .markdown-body.markdown-body .change-title {
   min-width: 0;
   flex: 1 1 240px;
 }
-.change-meta {
+html[data-theme] .markdown-body.markdown-body p.change-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  margin: 0 0 10px;
   color: var(--muted);
   font-size: 13px;
 }
-.change-meta .meta-label {
+html[data-theme] .markdown-body.markdown-body .meta-label {
   font-weight: 500;
-  color: var(--muted);
 }
-.change-meta .meta-gap {
+html[data-theme] .markdown-body.markdown-body .meta-gap {
   width: 10px;
+}
+html[data-theme] .markdown-body.markdown-body p.prose-label {
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font-size: 13px;
 }
 .status-chip {
   display: inline-flex;
@@ -2142,43 +2064,239 @@ body :is(.release-change-copy, .document-prose, .upcoming-ticket-description) {
   color: var(--ink);
 }
 @media (max-width: 700px) {
-  body :is(.release-change-copy, .document-prose, .upcoming-ticket-description) {
+  html[data-theme] .markdown-body.markdown-body {
     font-size: 15px;
   }
-  .change-card {
-    padding: 14px 14px 4px;
-  }
-  :is(.release-change-copy, .document-prose, .upcoming-ticket-description) h2 {
-    font-size: 20px;
+  body .native-release-body .release-section {
+    margin-top: 32px;
   }
 }
-/* The reading size wins over older, more specific rules for paragraphs and lists. */
-body .native-release-reader :is(.release-change-copy, .document-prose) :is(p, li),
-body .document-reader .document-prose :is(p, li),
-body .upcoming-ticket-description :is(p, li) {
-  font-size: 16px;
-  line-height: 1.65;
-}
-body .native-release-reader .release-change-copy p.prose-label,
-body .document-reader .document-prose p.prose-label {
+
+/* Release editor: Hoora Assist format button sits at the end of the editor tabs. */
+.entry-write-tabs .assist-format {
+  margin-left: auto;
+  min-height: 34px;
+  padding: 6px 12px;
+  gap: 6px;
   font-size: 13px;
 }
-body .native-release-reader .release-change-copy .change-meta,
-body .document-reader .document-prose .change-meta {
-  font-size: 13px;
-}
-/* A card starts with its title: no gap above it. */
-body .release-change-copy .change-card > .change-heading,
-body .document-prose .change-card > .change-heading {
-  margin: 0 0 8px;
-  padding: 0;
-}
-body .change-card > :last-child {
-  margin-bottom: 10px;
+.entry-write-tabs .assist-format[aria-busy='true'] {
+  opacity: 0.7;
 }
 @media (max-width: 700px) {
-  body .native-release-reader :is(.release-change-copy, .document-prose) :is(p, li),
-  body .document-reader .document-prose :is(p, li) {
-    font-size: 15px;
+  .entry-write-tabs .assist-format span {
+    display: none;
   }
+}
+html[data-theme] .markdown-body.markdown-body .prose-status-warn {
+  background: color-mix(in srgb, var(--status-warn) 16%, transparent);
+  color: var(--status-warn);
+}
+html[data-theme] .markdown-body.markdown-body .prose-status-bad {
+  background: color-mix(in srgb, var(--status-bad) 14%, transparent);
+  color: var(--status-bad);
+}
+
+/* Release page layout: one reading column; on wide screens an "On this page" list beside it. */
+html[data-theme] .native-release-body {
+  display: grid;
+  grid-template-columns: minmax(0, 780px);
+  column-gap: 56px;
+  align-items: start;
+}
+html[data-theme] .native-release-body > * {
+  grid-column: 1;
+  min-width: 0;
+}
+.release-toc {
+  display: none;
+}
+@media (min-width: 1280px) {
+  html[data-theme] .native-release-body {
+    grid-template-columns: minmax(0, 780px) minmax(200px, 1fr);
+  }
+  html[data-theme] .native-release-body > .release-toc {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / span 40;
+    position: sticky;
+    top: 76px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    padding: 4px 4px 16px 16px;
+    border-left: 1px solid var(--line);
+    scrollbar-width: thin;
+  }
+}
+.release-toc-heading {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+.release-toc-group {
+  margin: 14px 0 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.release-toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.release-toc button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.release-toc button:hover {
+  color: var(--ink);
+}
+.release-toc button.active {
+  color: var(--ink);
+  font-weight: 600;
+}
+html[data-theme] .markdown-body.markdown-body .change-card {
+  scroll-margin-top: 120px;
+}
+/* The note's own "Contributors / © Hoora" ending: one quiet line. */
+html[data-theme] .markdown-body.markdown-body .note-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+html[data-theme] .markdown-body.markdown-body .note-footer > * {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 400;
+}
+html[data-theme] .markdown-body.markdown-body .note-footer > :first-child {
+  font-weight: 600;
+}
+html[data-theme] .markdown-body.markdown-body .note-footer > :first-child::after {
+  content: ':';
+}
+html[data-theme] .native-release-body > .release-toc + .release-section {
+  margin-top: 4px;
+}
+@media (max-width: 700px) {
+  html[data-theme] .markdown-body.markdown-body .change-title {
+    flex-basis: 100%;
+  }
+  html[data-theme] .markdown-body.markdown-body .change-card > .change-heading {
+    font-size: 16px;
+  }
+}
+
+/* Release section: one box per section. Its header row sits inside the box; the changes
+   inside are numbered and divided by thin lines, never boxed again. */
+html[data-theme] .native-release-body .release-section {
+  margin-top: 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: clip;
+}
+html[data-theme] .native-release-body > .release-toc + .release-section,
+html[data-theme] .native-release-body .release-section:first-child {
+  margin-top: 4px;
+}
+html[data-theme] .native-release-body .release-section-heading {
+  margin: 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--raised);
+}
+html[data-theme] .native-release-body .release-section-heading h2 {
+  font-size: 17px;
+}
+html[data-theme] .native-release-body .release-change-copy {
+  margin: 0;
+  padding: 4px 24px 20px;
+}
+html[data-theme] .markdown-body.markdown-body .change-card {
+  padding: 20px 0 6px;
+  border-top: 1px solid var(--line);
+}
+html[data-theme] .markdown-body.markdown-body > .change-card:first-child,
+html[data-theme] .markdown-body.markdown-body .change-group + .change-card,
+html[data-theme] .markdown-body.markdown-body .note-summary + .change-card {
+  border-top: 0;
+}
+html[data-theme] .markdown-body.markdown-body .change-num {
+  flex: none;
+  min-width: 22px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+html[data-theme] .markdown-body.markdown-body .change-num::after {
+  content: '.';
+}
+html[data-theme] .markdown-body.markdown-body h3.change-group {
+  margin: 26px 0 0;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+html[data-theme] .markdown-body.markdown-body > h3.change-group:first-child {
+  margin-top: 16px;
+}
+@media (max-width: 700px) {
+  html[data-theme] .native-release-body .release-section-heading {
+    padding: 10px 12px;
+  }
+  html[data-theme] .native-release-body .release-change-copy {
+    padding: 2px 14px 16px;
+  }
+  html[data-theme] .markdown-body.markdown-body .change-title {
+    flex-basis: 100%;
+  }
+}
+html[data-theme] .markdown-body.markdown-body p.change-links {
+  margin: 10px 0 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+html[data-theme] .markdown-body.markdown-body p.change-links > strong:first-child {
+  margin-right: 4px;
+  color: var(--muted);
+  font-weight: 500;
+}
+html[data-theme] .native-release-body .release-change-copy {
+  padding-top: 14px;
+}
+html[data-theme] .markdown-body.markdown-body > h3.change-group:first-child {
+  margin-top: 4px;
+}
+html[data-theme] .markdown-body.markdown-body > .change-card:first-child {
+  padding-top: 6px;
 }

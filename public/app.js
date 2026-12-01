@@ -24,7 +24,7 @@ import { homePage } from './pages/home.js';
 import { bindSourceFiles } from './editor/clipboard.js';
 import { createLoading } from './ui/loading.js';
 import { rollingHint } from './ui/search-hint.js';
-import { enhanceProse } from './ui/prose.js';
+import { enhanceProse, releaseToc } from './ui/prose.js';
 import {
   escapeHtml as e,
   slugify,
@@ -372,6 +372,12 @@ const contributionEditor = createContributionEditor({
   canEdit,
   canEditEntry,
   canPublish: () => isReleaseManager(state),
+  formatNote: (note) =>
+    appApi(
+      '/api/assistant',
+      { action: 'format-release', ...note },
+      { readOnly: true, timeout: 280000 },
+    ),
   onPublished: (id) => appApi('/api/ai-index', { documentId: id }).catch(() => {}),
 });
 bindEditorAssets({
@@ -1214,7 +1220,7 @@ function documentPage(p, draft = false) {
    <div class="document-article"><nav class="document-breadcrumbs" aria-label="Breadcrumb"><a href="#/browse">Library</a>${icon('chevron')}<a href="#/browse?kind=${encodeURIComponent(p.kind)}">${e(type?.name || names[p.kind] || 'Documents')}</a>${folder && folder.name !== (type?.name || names[p.kind]) ? `${icon('chevron')}<span>${e(folder.name)}</span>` : ''}</nav>
    <div class="document-article-actions">${draft ? '<span class="badge draft">Saved draft preview</span>' : `<span class="access-label">${icon(pageAccess(p) === 'public' ? 'web' : 'lock')}${e(accessText(p))}</span>`}<div>${draft ? `<a class="btn outline" href="#/edit/${p.id}">Back to editing</a>` : `<button class="btn text" data-action="share">${icon('link')}Share</button>${state.pages.some((d) => d.id === p.id && !d._readOnly) && canEdit(state.member?.role) ? `<a class="btn outline" href="#/edit/${p.id}">Edit page</a>` : ''}`}</div></div>
    <header class="document-article-heading"><h1>${e(p.title)}</h1>${p.summary ? `<p>${e(p.summary)}</p>` : ''}<div class="document-article-meta"><span>${draft ? 'Saved' : 'Published'} ${date(draft ? p.updated_at : p.published_at)}</span>${p.version ? `<span>${e(p.version)}</span>` : ''}${p.owner_name ? `<span>Owner: ${e(p.owner_name)}</span>` : ''}${!draft && p.published_by_name && p.published_by_name !== p.owner_name ? `<span>By ${e(p.published_by_name)}</span>` : ''}</div></header>
-   ${customFieldList(p)}${sources.preview(p)}${outline.mobile}${p.format === 'html' ? `${draft ? '' : `<a class="open-artifact" href="#/artifact/${e(p.slug)}">${icon('expand')}Open full-page HTML preview</a>`}${artifactFrame(p, draft)}` : ''}<div class="prose document-prose">${content.html}</div>
+   ${customFieldList(p)}${sources.preview(p)}${outline.mobile}${p.format === 'html' ? `${draft ? '' : `<a class="open-artifact" href="#/artifact/${e(p.slug)}">${icon('expand')}Open full-page HTML preview</a>`}${artifactFrame(p, draft)}` : ''}<div class="markdown-body document-prose">${content.html}</div>
    <nav class="document-pagination" aria-label="More in this collection">${previous ? `<a href="#/doc/${e(previous.slug)}"><small>Previous page</small><span>${icon('back')}${e(previous.title)}</span></a>` : '<span></span>'}${next ? `<a class="next" href="#/doc/${e(next.slug)}"><small>Next page</small><span>${e(next.title)}${icon('arrow')}</span></a>` : '<span></span>'}</nav>${draft ? '' : features.pageTools(p)}
    </div>${outline.desktop}</main></div>`;
 }
@@ -1853,12 +1859,12 @@ async function oauth() {
   }
   return oauthClient;
 }
-async function appApi(path, body, { readOnly = false } = {}) {
+async function appApi(path, body, { readOnly = false, timeout = 60000 } = {}) {
   // Reads (such as an email preview) leave the cached workspace alone.
   if (!readOnly) markWorkspaceStale();
   const token = await getToken();
   const r = await fetch(path, {
-    signal: AbortSignal.timeout(60000),
+    signal: AbortSignal.timeout(timeout),
     method: 'POST',
     headers: {
       ...authHeaders(token),
@@ -2230,6 +2236,7 @@ document.addEventListener('click', (ev) => {
 function bind() {
   // Reading pages: changes as cards, status chips, scrollable tables.
   enhanceProse(app);
+  releaseToc(app);
   bindReleaseDetails();
   bindSearchPage({ state, service: searchService, e, names });
   // Home search: "Search for" then, typed out: SOPs, each platform, and latest versions.
@@ -2886,7 +2893,7 @@ function releaseSection(note, { heading = true, editHref = '' } = {}) {
     (item) => item.id === note.vertical_id || item.name === name,
   );
   const by = note.edited_by || note.author || 'Hoora team';
-  return `<section class="release-section" id="section-${slugify(name)}" tabindex="-1">${heading ? `<div class="release-section-heading">${toneIcon(note.vertical_icon || vertical?.icon || 'grid', note.vertical_color || vertical?.color || 'slate')}<h2>${e(name)}</h2><span class="release-section-meta">${e(by)}${note.updated_at ? ' · ' + date(note.updated_at) : ''}</span>${editHref ? `<a class="btn text release-section-edit" href="${editHref}" aria-label="Edit ${e(name)} note">${icon('edit')}<span>Edit</span></a>` : ''}</div>` : ''}<article class="release-change release-change-complete"><div class="prose release-change-copy">${markdown(note.body || '')}</div></article></section>`;
+  return `<section class="release-section" id="section-${slugify(name)}" tabindex="-1">${heading ? `<div class="release-section-heading">${toneIcon(note.vertical_icon || vertical?.icon || 'grid', note.vertical_color || vertical?.color || 'slate')}<h2>${e(name)}</h2><span class="release-section-meta">${e(by)}${note.updated_at ? ' · ' + date(note.updated_at) : ''}</span>${editHref ? `<a class="btn text release-section-edit" href="${editHref}" aria-label="Edit ${e(name)} note">${icon('edit')}<span>Edit</span></a>` : ''}</div>` : ''}<article class="release-change release-change-complete"><div class="markdown-body release-change-copy">${markdown(note.body || '')}</div></article></section>`;
 }
 
 /** The only place versions are listed inside a release: a compact switcher by the title. */

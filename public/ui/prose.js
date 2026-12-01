@@ -28,19 +28,27 @@ function chipFor(text) {
 function decorateChangeHeading(heading) {
   const text = heading.textContent;
   const key = text.match(TICKET)?.[1];
-  if (!key) return;
   const title = text
     .replace(/^\s*\d+[.)]\s*/, '')
-    .replace(key, '')
-    .replace(/^\s*[—–:-]\s*/, '')
+    .replace(key || '\u0000', '')
+    .replace(/^\s*[·•|—–:-]\s*/, '')
     .trim();
-  const chip = document.createElement('span');
-  chip.className = 'ticket-key';
-  chip.textContent = key;
+  const parts = [];
+  const number = document.createElement('span');
+  number.className = 'change-num';
+  number.textContent = heading.dataset.number || '';
+  if (number.textContent) parts.push(number);
+  if (key) {
+    const chip = document.createElement('span');
+    chip.className = 'ticket-key';
+    chip.textContent = key;
+    parts.push(chip);
+  }
   const name = document.createElement('span');
   name.className = 'change-title';
   name.textContent = title || text.trim();
-  heading.replaceChildren(chip, name);
+  parts.push(name);
+  heading.replaceChildren(...parts);
 }
 
 /** "Status: Done · Ticket: Open in Jira" as a tidy row of labelled values. */
@@ -75,18 +83,38 @@ function enhance(prose) {
     const only = p.children.length === 1 && p.firstElementChild.tagName === 'STRONG';
     if (only && p.textContent.trim() === p.firstElementChild.textContent.trim())
       p.classList.add('prose-label');
+    else if (
+      /^\s*(evidence|references|figma|links)\b/i.test(p.firstElementChild?.textContent || '') &&
+      p.firstChild === p.firstElementChild
+    )
+      p.classList.add('change-links');
     else decorateMeta(p);
   }
   for (const h of prose.querySelectorAll('h2, h3'))
     if (
-      /^[\s✅🚀🟢🟡🔴⏳✔️☑️]*\b(released|shipped|in progress|planned|upcoming|known issues|fixed|bug fixes)\b/i.test(
+      /^[^a-z]*(released|shipped|in progress|planned|upcoming|known issues|fixed|bug fixes)\b/i.test(
         h.textContent,
       )
-    )
+    ) {
       h.classList.add('prose-status');
-  // A change: a heading with a ticket key, and everything after it up to the next heading or rule.
+      if (/in progress|planned|upcoming/i.test(h.textContent)) h.classList.add('prose-status-warn');
+      else if (/known issues/i.test(h.textContent)) h.classList.add('prose-status-bad');
+    }
+  // A change: a heading with a ticket key (or, in a release note, any numbered "### N. Title"),
+  // and everything after it up to the next heading or rule. Changes are numbered 1, 2, 3 ….
+  const release = prose.classList.contains('release-change-copy');
+  let number = 0;
   for (const heading of [...prose.querySelectorAll('h3, h4')]) {
-    if (!TICKET.test(heading.textContent) || heading.closest('.change-card')) continue;
+    const text = heading.textContent;
+    const isChange =
+      TICKET.test(text) || (release && heading.tagName === 'H4' && /^\s*\d+[.)]\s/.test(text));
+    if (!isChange || heading.closest('.change-card')) {
+      if (release && heading.tagName === 'H3' && !heading.classList.contains('prose-status'))
+        heading.classList.add('change-group');
+      continue;
+    }
+    number += 1;
+    heading.dataset.number = String(number);
     const card = document.createElement('section');
     card.className = 'change-card';
     heading.before(card);
@@ -100,6 +128,21 @@ function enhance(prose) {
     if (next?.tagName === 'HR') next.remove();
     heading.classList.add('change-heading');
     decorateChangeHeading(heading);
+  }
+  // A closing "Contributors" block (and a "© Hoora" line) is a quiet footer, not a heading.
+  const credits = [...prose.querySelectorAll(':scope > h2, :scope > h3')].find((h) =>
+    /^\s*contributors\s*$/i.test(h.textContent),
+  );
+  if (credits) {
+    const footer = document.createElement('footer');
+    footer.className = 'note-footer';
+    credits.before(footer);
+    let next = credits;
+    while (next && !(next !== credits && next.nodeType === 1 && /^H[1-4]$/.test(next.tagName))) {
+      const after = next.nextSibling;
+      footer.append(next);
+      next = after;
+    }
   }
   for (const table of prose.querySelectorAll('table')) {
     if (table.parentElement.classList.contains('table-scroll')) continue;
@@ -115,4 +158,90 @@ export function enhanceProse(root = document) {
     '.release-change-copy, .document-prose, .upcoming-ticket-description',
   ))
     enhance(prose);
+}
+
+/**
+ * Release pages: an "On this page" list of every change, grouped by section, beside the text
+ * on wide screens. It highlights the change being read.
+ */
+let tocObserver = null;
+export function releaseToc(root = document) {
+  const body = root.querySelector('.native-release-body');
+  if (!body || body.querySelector(':scope > .release-toc')) return;
+  tocObserver?.disconnect();
+  tocObserver = null;
+  const used = new Set();
+  const groups = [...body.querySelectorAll(':scope > .release-section')]
+    .map((section) => {
+      const name = section.querySelector('.release-section-heading h2')?.textContent.trim() || '';
+      const items = [...section.querySelectorAll('.change-card')].map((card) => {
+        const key = card.querySelector('.ticket-key')?.textContent.trim() || '';
+        let id = 'change-' + (key || 'item').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        while (used.has(id)) id += '-x';
+        used.add(id);
+        card.id = id;
+        return { id, title: card.querySelector('.change-title')?.textContent.trim() || key };
+      });
+      return { name, items };
+    })
+    .filter((group) => group.items.length);
+  if (groups.reduce((sum, group) => sum + group.items.length, 0) < 2) return;
+  const nav = document.createElement('nav');
+  nav.className = 'release-toc';
+  nav.setAttribute('aria-label', 'On this page');
+  const heading = document.createElement('p');
+  heading.className = 'release-toc-heading';
+  heading.textContent = 'On this page';
+  nav.append(heading);
+  for (const group of groups) {
+    if (groups.length > 1) {
+      const label = document.createElement('p');
+      label.className = 'release-toc-group';
+      label.textContent = group.name;
+      nav.append(label);
+    }
+    const list = document.createElement('ul');
+    for (const item of group.items) {
+      const li = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.target = item.id;
+      button.title = item.title;
+      button.textContent = item.title;
+      li.append(button);
+      list.append(li);
+    }
+    nav.append(list);
+  }
+  nav.addEventListener('click', (event) => {
+    const target = event.target.closest('button[data-target]');
+    if (!target) return;
+    document.getElementById(target.dataset.target)?.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  });
+  body.prepend(nav);
+  if (!('IntersectionObserver' in window)) return;
+  const buttons = new Map([...nav.querySelectorAll('button')].map((b) => [b.dataset.target, b]));
+  tocObserver = new IntersectionObserver(
+    (entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting);
+      if (!visible.length) return;
+      visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      for (const button of buttons.values()) button.classList.remove('active');
+      const active = buttons.get(visible[0].target.id);
+      if (!active) return;
+      active.classList.add('active');
+      const box = nav.getBoundingClientRect(),
+        row = active.getBoundingClientRect();
+      if (row.top < box.top || row.bottom > box.bottom)
+        nav.scrollTop += row.top - box.top - box.height / 3;
+    },
+    { rootMargin: '-120px 0px -60% 0px' },
+  );
+  for (const id of buttons.keys()) {
+    const card = document.getElementById(id);
+    if (card) tocObserver.observe(card);
+  }
 }

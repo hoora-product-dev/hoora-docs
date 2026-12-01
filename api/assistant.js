@@ -1,4 +1,5 @@
 import { serverKeyHeaders } from '../server/supabase.js';
+import { formatReleaseNote } from '../server/release-format.js';
 import { embedding as embeddingModel } from '../server/ai-index.js';
 
 export const maxDuration = 60;
@@ -165,6 +166,9 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
+    // Hoora Assist rewrites a section's notes into the one release-note format. Only people
+    // who control release notes (admins and Product Team managers) can use it.
+    if (body.action === 'format-release') return formatRelease(req, res, body);
     const question = String(body.question || '')
       .trim()
       .slice(0, 500);
@@ -450,5 +454,38 @@ ${context}`,
           ? 'The assistant took too long. Please try again.'
           : 'The assistant could not answer this question.',
     });
+  }
+}
+
+async function formatRelease(req, res, body) {
+  const url = process.env.SUPABASE_URL,
+    key = process.env.SUPABASE_ANON_KEY;
+  if (!url || !key) return res.status(503).json({ error: 'The assistant is not configured yet.' });
+  if (!req.headers.authorization?.startsWith('Bearer '))
+    return res.status(401).json({ error: 'Please sign in.' });
+  const check = await fetch(`${url}/rest/v1/rpc/docs_is_release_manager`, {
+    method: 'POST',
+    headers: {
+      ...serverKeyHeaders(key),
+      Authorization: req.headers.authorization,
+      'Content-Type': 'application/json',
+    },
+    body: '{}',
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!check.ok || (await check.json()) !== true)
+    return res
+      .status(403)
+      .json({ error: 'Only administrators and Product Team managers can format release notes.' });
+  try {
+    const markdown = await formatReleaseNote({
+      notes: String(body.notes || ''),
+      platform: String(body.platform || '').slice(0, 80),
+      version: String(body.version || '').slice(0, 30),
+      section: String(body.section || '').slice(0, 80),
+    });
+    return res.status(200).json({ markdown });
+  } catch (error) {
+    return res.status(422).json({ error: error.message });
   }
 }

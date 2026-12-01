@@ -240,27 +240,6 @@
   background: transparent;
 }
 
-/* Release change format: "1. TICKET · Title", key points, then Evidence / Figma lines. */
-.native-release-body .release-change-copy h4 a,
-.release-editor .live-preview h4 a {
-  color: var(--muted);
-  font-weight: 560;
-  text-decoration: none;
-}
-.native-release-body .release-change-copy h4 a:hover {
-  color: var(--ink);
-  text-decoration: underline;
-}
-.native-release-body .release-change-copy h4 + ul {
-  margin-top: 6px;
-}
-.native-release-body .release-change-copy p:has(> strong:first-child),
-.release-editor .live-preview p:has(> strong:first-child) {
-  margin: 6px 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-
 /* One soft radius system: 8px for controls and list items, 12px for cards. */
 .home-list a,
 .timeline-item,
@@ -293,10 +272,6 @@
 .version-section-tabs a.active {
   border-bottom-color: var(--ink);
   background: transparent;
-}
-.native-release-body .release-change-copy > h4:first-child,
-.native-release-body .release-change-copy > h3:first-child + h4 {
-  margin-top: 8px;
 }
 
 .upcoming-release-header {

@@ -215,6 +215,9 @@
   "functions": {
     "api/preview.js": {
       "includeFiles": "{dist/index.html,public/loader/*.ttf,public/releases-icon-192.png}"
+    },
+    "api/assistant.js": {
+      "maxDuration": 300
     }
   }
 }

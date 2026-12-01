@@ -7,6 +7,7 @@
 import { bindSourceFiles } from './clipboard.js';
 import { publishedRoute } from '../router.js';
 import { slugify } from '../lib.js';
+import { enhanceProse } from '../ui/prose.js';
 
 /** Section status relative to the published release snapshot. */
 export function sectionStatus(entry, published) {
@@ -39,6 +40,7 @@ export function createContributionEditor({
   canEditEntry,
   canPublish,
   onPublished,
+  formatNote,
 }) {
   let mounted = null;
   const route = (releaseId, sectionKey) =>
@@ -79,7 +81,7 @@ export function createContributionEditor({
   }
 
   function writing(body, sectionName) {
-    return `<section class="editor-main entry-writing"><div class="editor-mode-tabs entry-write-tabs"><div role="tablist" aria-label="Editor view"><button type="button" role="tab" data-entry-view="visual" class="active" aria-selected="true">Write</button><button type="button" role="tab" data-entry-view="source" aria-selected="false">Markdown</button><button type="button" role="tab" data-entry-view="preview" aria-selected="false">Preview</button></div><span class="editor-upload-status" role="status"></span></div><div class="contribution-writing" data-view="visual"><div class="source-editor">${richToolbar()}<div class="rich-canvas" data-rich-canvas></div><label class="sr-only" for="entry-body">Markdown source</label><textarea id="entry-body" name="body" class="rich-source" maxlength="100000" spellcheck="false" placeholder="Paste the complete Markdown note here…">${e(body)}</textarea></div><div id="entry-preview" class="prose live-preview" hidden></div></div><input id="entry-attachment" type="file" hidden accept="image/png,image/jpeg,image/webp,.pdf,.txt,.md,.csv,.docx,.xlsx"><p class="error" role="alert"></p></section>`;
+    return `<section class="editor-main entry-writing"><div class="editor-mode-tabs entry-write-tabs"><div role="tablist" aria-label="Editor view"><button type="button" role="tab" data-entry-view="visual" class="active" aria-selected="true">Write</button><button type="button" role="tab" data-entry-view="source" aria-selected="false">Markdown</button><button type="button" role="tab" data-entry-view="preview" aria-selected="false">Preview</button></div><span class="editor-upload-status" role="status"></span>${formatNote ? `<button type="button" class="btn outline assist-format" data-action="format-note" title="Rewrite this section in the standard release-note format">${icon('sparkle')}<span>Format with Hoora Assist</span></button>` : ''}</div><div class="contribution-writing" data-view="visual"><div class="source-editor">${richToolbar()}<div class="rich-canvas" data-rich-canvas></div><label class="sr-only" for="entry-body">Markdown source</label><textarea id="entry-body" name="body" class="rich-source" maxlength="100000" spellcheck="false" placeholder="Paste the complete Markdown note here…">${e(body)}</textarea></div><div id="entry-preview" class="markdown-body release-change-copy live-preview" hidden></div></div><input id="entry-attachment" type="file" hidden accept="image/png,image/jpeg,image/webp,.pdf,.txt,.md,.csv,.docx,.xlsx"><p class="error" role="alert"></p></section>`;
   }
 
   function view(releaseId, sectionKey, setup = {}) {
@@ -216,6 +218,9 @@ export function createContributionEditor({
       preview.innerHTML = source.value.trim()
         ? markdown(source.value)
         : '<p class="preview-placeholder">Nothing to preview yet.</p>';
+      // The preview reads exactly like the published page.
+      delete preview.dataset.enhanced;
+      enhanceProse(preview.parentElement);
       hydrateImages();
     };
     const update = () => {
@@ -257,6 +262,55 @@ export function createContributionEditor({
       }),
     );
     source.addEventListener('input', update);
+    // Hoora Assist rewrites the notes into the standard format; the person reviews the result
+    // and can undo it before saving.
+    const formatButton = form.querySelector('[data-action="format-note"]');
+    let beforeFormat = null;
+    const setNote = (value) => {
+      source.value = value;
+      mounted?.setMarkdown(value);
+      update();
+      if (!preview.hidden) renderPreview();
+    };
+    formatButton?.addEventListener('click', async () => {
+      const label = formatButton.querySelector('span:last-child');
+      if (beforeFormat !== null) {
+        setNote(beforeFormat);
+        beforeFormat = null;
+        label.textContent = 'Format with Hoora Assist';
+        return;
+      }
+      const notes =
+        layout.dataset.view === 'visual' && mounted ? mounted.getMarkdown() : source.value;
+      const release = state.releases.find((item) => item.id === form.dataset.releaseId);
+      const projectField = form.querySelector('#release-project'),
+        sectionField = form.querySelector('#entry-vertical');
+      const platform =
+        state.projects.find((item) => item.id === release?.project_id)?.name ||
+        projectField?.selectedOptions?.[0]?.textContent ||
+        '';
+      formatButton.disabled = true;
+      formatButton.setAttribute('aria-busy', 'true');
+      label.textContent = 'Formatting…';
+      try {
+        const { markdown: formatted } = await formatNote({
+          notes,
+          platform,
+          version: release?.version || form.querySelector('#release-version')?.value || '',
+          section: sectionField?.selectedOptions?.[0]?.textContent || form.dataset.section || '',
+        });
+        beforeFormat = notes;
+        setNote(formatted);
+        label.textContent = 'Undo formatting';
+        toast('Formatted by Hoora Assist. Check it, then save.');
+      } catch (error) {
+        label.textContent = 'Format with Hoora Assist';
+        toast(error.message, true);
+      } finally {
+        formatButton.disabled = false;
+        formatButton.removeAttribute('aria-busy');
+      }
+    });
     bindSourceFiles({
       source,
       upload: async (file) => upload(file, await ensureRelease(), { insert: false }),

@@ -73,7 +73,7 @@ export function upcomingFeature({ state, appApi, e, icon, dialog, modal, toast, 
           .map(([label, value]) => `<div><dt>${e(label)}</dt><dd>${e(value)}</dd></div>`)
           .join(
             '',
-          )}</dl><div class="prose upcoming-ticket-description">${ticket.description ? documentHtml(ticket.description) : '<p class="muted">No description added.</p>'}</div></article>`,
+          )}</dl><div class="markdown-body upcoming-ticket-description">${ticket.description ? documentHtml(ticket.description) : '<p class="muted">No description added.</p>'}</div></article>`,
       );
     } catch (error) {
       return frame(
