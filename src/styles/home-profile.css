@@ -1119,3 +1119,107 @@ a.pager-step:hover {
 .list-toolbar.library-tools {
   margin-bottom: 24px;
 }
+
+/*
+ * Home, minimal (like Notion's Home): a narrower centred column, a modest greeting with the
+ * date above and the bell to the right, the search, then compact cards.
+ */
+body .layout > main.home {
+  max-width: 1040px;
+}
+.home-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+body .home .home-intro h1 {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+body .home .home-date {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.home-bell {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.home-bell .notification-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+body .home .home-search {
+  margin-top: 24px;
+}
+body .home .home-platforms,
+body .home .home-recent {
+  margin-top: 32px;
+}
+.home-section-heading h2 {
+  font-size: 15px;
+  font-weight: 650;
+}
+/* Compact cards: icon, name, latest version and date, arrow. */
+body .platform-grid {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+body .platform-card {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  row-gap: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+body .platform-card .tone-icon {
+  width: 36px;
+  height: 36px;
+}
+body .platform-card > .icon:last-child {
+  color: var(--muted);
+}
+body .platform-card > .icon:last-child svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 700px) {
+  body .platform-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A line under the logo, matching the one above you at the bottom of the sidebar. */
+@media (min-width: 901px) {
+  body.has-rail .sidebar > .rail-brand {
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 10px;
+  }
+}
+/* Filter buttons keep one width whatever is chosen, so the row never shifts. */
+.filter-menu > summary {
+  min-width: 230px;
+}
+.filter-menu-caret {
+  margin-left: auto;
+}
+.filter-menu > summary strong {
+  overflow: hidden;
+  max-width: 160px;
+  text-overflow: ellipsis;
+}
+@media (max-width: 700px) {
+  .filter-menu {
+    flex: 1 1 160px;
+  }
+  .filter-menu > summary {
+    width: 100%;
+    min-width: 0;
+  }
+}

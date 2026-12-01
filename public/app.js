@@ -854,7 +854,7 @@ function footer() {
 /**
  * The one filter dropdown used on every list page: the button names the filter and what is
  * chosen ("Platform: Customer App"), the menu lists the choices with an icon and a check on the
- * current one. The first item is "all".
+ * current one. The first item ("All …") resets it, so the row never changes shape.
  */
 function filterMenu(label, items) {
   const current = items.find((item) => item.active) || items[0];
@@ -865,11 +865,6 @@ function filterMenu(label, items) {
         `<a role="menuitemradio" aria-checked="${active}" class="${active ? 'active' : ''}" href="${href}">${glyph || icon('grid')}<span>${e(text)}</span>${active ? icon('check') : ''}</a>`,
     )
     .join('')}</div></details>`;
-}
-
-/** One "Clear filters" at the end of a filter row, shown while any filter is on. */
-function clearFilters(on, href) {
-  return on ? `<a class="filter-clear" href="${href}">${icon('close')}Clear filters</a>` : '';
 }
 
 /** A list address with the filters in use, changed by `changes` (empty values drop out). */
@@ -938,7 +933,7 @@ function releaseFilters(projectId = '') {
           active: p.id === projectId,
         })),
     ],
-  )}${clearFilters(!!projectId, '#/releases')}</div>`;
+  )}</div>`;
 }
 
 /**
@@ -1000,9 +995,7 @@ function libraryFilters(workspace = false) {
         })),
       ])
     : '';
-  return (
-    collection + status + team + clearFilters(!!(state.kind || state.status || state.team), base)
-  );
+  return collection + status + team;
 }
 
 function sidebar() {
