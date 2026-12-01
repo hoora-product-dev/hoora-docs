@@ -2792,9 +2792,25 @@ function releaseTimeline() {
   return `<div class="layout release-layout timeline-layout">${rail}<main id="main" class="release-reader timeline-reader"><section class="page-hero"><div class="reader-heading"><div><h1>Release notes</h1></div><div class="toolbar-actions">${state.member && (state.canUpcoming || canManageReleases(state.member?.role)) ? `<a class="btn outline" href="#/upcoming">${icon('clock')}Upcoming</a>` : ''}${canStart ? `<button class="btn dark" data-action="new-release">${icon('plus')}New release</button>` : ''}</div></div><p class="page-hero-line">Every published release across Hoora's platforms, newest first.</p>${releaseFilters(current?.id || '')}</section>${work}<div class="timeline-list">${releaseListMarkup(records)}</div>${pager(records.length, (n) => (current ? `#/releases?project=${encodeURIComponent(current.slug || slugify(current.name))}&page=${n}` : `#/releases?page=${n}`))}</main></div>`;
 }
 
+/** Slides a tab strip sideways so this tab is fully in view (the page itself does not move). */
+function revealTab(nav, tab, smooth = true) {
+  if (!nav || !tab) return;
+  const strip = nav.getBoundingClientRect(),
+    box = tab.getBoundingClientRect(),
+    gap = 24;
+  let by = 0;
+  if (box.left < strip.left + gap) by = box.left - strip.left - gap;
+  else if (box.right > strip.right - gap) by = box.right - strip.right + gap;
+  if (by) nav.scrollBy({ left: by, behavior: smooth ? 'smooth' : 'auto' });
+}
 function updateReleaseSectionTabs() {
   const nav = document.querySelector('.version-section-tabs');
   if (!nav) return;
+  // On opening a release (or a section of it), its tab is brought into view.
+  if (!nav.dataset.revealed) {
+    nav.dataset.revealed = 'true';
+    revealTab(nav, nav.querySelector('a.active'), false);
+  }
   const sections = [...document.querySelectorAll('.native-release-body .release-section')];
   const tabs = [...nav.querySelectorAll('[data-section-key]')];
   if (!sections.length) return;
@@ -2811,9 +2827,12 @@ function updateReleaseSectionTabs() {
     current = sections.at(-1).id.slice('section-'.length);
   tabs.forEach((tab) => {
     const active = tab.dataset.sectionKey === current;
+    const was = tab.classList.contains('active');
     tab.classList.toggle('active', active);
     if (active) tab.setAttribute('aria-current', 'location');
     else tab.removeAttribute('aria-current');
+    // Scrolling the page to another section keeps its tab in view.
+    if (active && !was) revealTab(nav, tab);
   });
 }
 window.addEventListener('scroll', updateReleaseSectionTabs, { passive: true });

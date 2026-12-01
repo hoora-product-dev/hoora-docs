@@ -1635,3 +1635,58 @@ body .timeline-day > h2 {
   padding: 0;
   line-height: 1;
 }
+
+/*
+ * Phones: a standard app bar (52px: logo, name, bell) and no ☰ menu, since the bottom tabs
+ * (Home, Releases, Library, Profile) already cover navigation. Banners get tighter too.
+ */
+@media (max-width: 900px) {
+  :root {
+    --header: 52px;
+  }
+  body .topbar .mobile-menu {
+    display: none !important;
+  }
+  body .topbar .product-brand .brand-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+  body .topbar .product-brand .brand-name {
+    font-size: 15px;
+  }
+  body .topbar .notification-bell {
+    width: 36px;
+    height: 36px;
+  }
+  .page-hero,
+  .home-hero {
+    padding: 14px 14px 16px;
+    border-radius: 14px;
+  }
+  body .home .home-hero h1,
+  .page-hero h1 {
+    font-size: 22px;
+  }
+  .page-hero {
+    margin-bottom: 16px;
+  }
+  body .page-hero > .library-tools,
+  body .page-hero > .list-toolbar,
+  body .home .home-hero .home-search {
+    margin-top: 12px;
+  }
+  .page-hero .toolbar-actions .btn,
+  .page-hero .view-heading .btn {
+    min-height: 36px;
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+}
+/* The release section tabs scroll sideways without a visible scrollbar. */
+.version-section-tabs {
+  scrollbar-width: none;
+}
+.version-section-tabs::-webkit-scrollbar {
+  display: none;
+}
