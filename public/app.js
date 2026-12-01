@@ -13,7 +13,7 @@ import { workspaceFeatures } from './workspace-features.js';
 import { routeHash, routeUrl, canonicalizeRoute, publishedRoute } from './router.js';
 import { prepareUpload } from './vendor/uploads.js';
 import { config } from './config.js';
-import { accessFeature, accessLevels } from './access.js';
+import { isReleaseManager, accessFeature, accessLevels } from './access.js';
 import { upcomingFeature } from './upcoming.js';
 import { createFeedback } from './ui/feedback.js';
 import { createContributionEditor, sectionStatus } from './editor/contribution.js';
@@ -278,9 +278,11 @@ function renderAssistant() {
 const levels = accessLevels(state);
 const canEdit = () => levels.canAuthor();
 const canPublish = () => levels.canPublishNew();
-const canManageReleases = () => levels.canStartRelease();
+/** Release notes: administrators and Product Team managers only. */
+const canManageReleases = () => isReleaseManager(state);
 const canEditEntry = (entry) =>
-  state.member?.role === 'admin' || entry?.author_id === state.member?.id;
+  state.member?.role === 'admin' ||
+  (entry?.author_id === state.member?.id && isReleaseManager(state));
 const access = accessFeature({
   state,
   db: (...args) => db(...args),
@@ -368,7 +370,7 @@ const contributionEditor = createContributionEditor({
   hydrateImages,
   canEdit,
   canEditEntry,
-  canPublish: () => levels.canStartRelease(state.project),
+  canPublish: () => isReleaseManager(state),
   onPublished: (id) => appApi('/api/ai-index', { documentId: id }).catch(() => {}),
 });
 bindEditorAssets({
@@ -538,7 +540,6 @@ async function load() {
     access: {},
   };
   if (member && member.password_setup_complete) {
-    const editor = canEdit(member.role);
     const [
       teams,
       teamMembers,
@@ -558,12 +559,11 @@ async function load() {
       db('docs_access_grants', '?select=*&order=created_at.desc'),
       db('rpc/docs_access_report', '', { method: 'POST', body: {} }),
       db('docs_members', '?select=id,name,email,role,active&order=name').catch(() => []),
-      editor
-        ? db(
-            'docs_pages',
-            '?select=id,title,slug,kind,vertical_id,folder_id,summary,version,tags,created_by,updated_by,revision,created_at,updated_at,format,artifact_path,visibility,custom_fields,team_id,source_url,source_type,file_metadata&order=updated_at.desc',
-          )
-        : Promise.resolve(null),
+      // Always asked for: the database returns only pages this person may write.
+      db(
+        'docs_pages',
+        '?select=id,title,slug,kind,vertical_id,folder_id,summary,version,tags,created_by,updated_by,revision,created_at,updated_at,format,artifact_path,visibility,custom_fields,team_id,source_url,source_type,file_metadata&order=updated_at.desc',
+      ),
       db('docs_folders', '?select=*&order=name'),
       db('docs_projects', '?select=*&order=position.asc.nullslast,name'),
       db('docs_releases', '?select=*'),
@@ -577,7 +577,14 @@ async function load() {
       ]).catch(() => null),
       db('docs_project_sections', '?select=*&order=sort_order.asc'),
     ]);
-    let pageList = pages || published.map((p) => ({ ...p, updated_at: p.published_at }));
+    // Whether this person writes anything is known only now that their access has arrived.
+    const editor =
+      accessLevels({ member, access }).canAuthor() ||
+      isReleaseManager({ member, teams, teamMembers });
+    // Readers get the published pages, marked read-only so no editing tools appear for them.
+    let pageList = editor
+      ? pages
+      : published.map((p) => ({ ...p, _readOnly: true, updated_at: p.published_at }));
     if (editor) {
       const writableIds = new Set(pageList.map((p) => p.id));
       pageList = pageList.concat(
@@ -2726,7 +2733,7 @@ function releaseSidebar() {
 
 /** Releases an editor can still act on: never published, or with sections not yet published. */
 function releaseWorkQueue(projectId = '') {
-  if (!state.member || !canEdit(state.member.role)) return [];
+  if (!state.member || !canManageReleases()) return [];
   return state.pages
     .filter((page) => page.kind === 'release' && !page._readOnly && !page.deleted_at)
     .map((page) => {
@@ -2920,7 +2927,7 @@ function releaseDocumentNew(p) {
     : allNotes;
   const rail = releaseSidebar({ projectId: project.id, pageId: p.id });
   const editable =
-    canEdit(state.member?.role) && state.pages.some((page) => page.id === p.id && !page._readOnly);
+    canManageReleases() && state.pages.some((page) => page.id === p.id && !page._readOnly);
   const editHref = (name) =>
     '#/contribute/' + e(p.id) + (name ? '?section=' + encodeURIComponent(slugify(name)) : '');
   const releaseLink = publishedRoute(p, state.projects);

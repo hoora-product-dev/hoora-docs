@@ -33,6 +33,24 @@ const COLLECTIONS = {
 const EMAIL = /^[^@\s]+@hoora\.me$/;
 
 /** The signed-in member's levels, from the database access report. */
+/**
+ * Release notes are controlled by administrators and Product Team managers only: starting,
+ * writing, publishing, notifying, Teams, deleting and upcoming releases. The database enforces
+ * the same rule (docs_is_release_manager).
+ */
+export function isReleaseManager(state) {
+  const member = state.member;
+  if (!member) return false;
+  if (member.role === 'admin') return true;
+  const email = String(member.email || '').toLowerCase();
+  const product = (state.teams || [])
+    .filter((t) => ['product-team', 'product'].includes(String(t.slug || '').toLowerCase()))
+    .map((t) => t.id);
+  return (state.teamMembers || []).some(
+    (m) => m.email === email && m.role === 'manager' && product.includes(m.team_id),
+  );
+}
+
 export function accessLevels(state) {
   const level = (entry) => Number(typeof entry === 'object' ? entry?.level : entry) || 0;
   const report = () => state.access || {};

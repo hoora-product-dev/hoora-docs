@@ -88,15 +88,16 @@ export function createContributionEditor({
         typeof canPublish === 'function'
           ? canPublish(state.member?.role)
           : ['admin', 'publisher', 'manager'].includes(state.member?.role);
-      if (!mayPublish)
-        throw Error('Release publishing access is required to start a new release.');
+      if (!mayPublish) throw Error('Release publishing access is required to start a new release.');
       return newRelease(setup.projectId || '');
     }
     const release = state.releases.find((item) => item.id === releaseId),
       page = state.pages.find((item) => item.id === releaseId);
     if (!release || !page) throw Error('This release is unavailable.');
-    if (!canEdit(state.member?.role) || page._readOnly)
-      throw Error('You do not have permission to edit this release.');
+    // Writing release notes: administrators and Product Team managers only.
+    const mayWrite = typeof canPublish === 'function' ? canPublish() : canEdit(state.member?.role);
+    if (!mayWrite || page._readOnly)
+      throw Error('Only administrators and Product Team managers can edit release notes.');
     const project = state.projects.find((item) => item.id === release.project_id),
       published = state.published.find((item) => item.id === releaseId),
       entries = state.entries.filter((item) => item.release_id === releaseId),

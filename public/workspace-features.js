@@ -1,5 +1,6 @@
 import { publishedRoute } from './router.js';
 import { teamsNote } from './ui/teams-note.js';
+import { isReleaseManager } from './access.js';
 export function workspaceFeatures({
   state,
   db,
@@ -16,8 +17,11 @@ export function workspaceFeatures({
   pwa,
   icon,
 }) {
-  const canNotify = (p) => access.levels.page(p?.id) >= 3;
-  const canDelete = (p) => access.levels.page(p?.id) >= 4;
+  // Releases: administrators and Product Team managers; other documents by access level.
+  const canNotify = (p) =>
+    p?.kind === 'release' ? isReleaseManager(state) : access.levels.page(p?.id) >= 3;
+  const canDelete = (p) =>
+    p?.kind === 'release' ? isReleaseManager(state) : access.levels.page(p?.id) >= 4;
   const noticeTitle = (p) =>
     p?.kind === 'release' && p.release_snapshot?.project
       ? `${p.release_snapshot.project}${p.version ? ' v' + String(p.version).replace(/^v/i, '') : ''} released`
@@ -26,8 +30,7 @@ export function workspaceFeatures({
   // Teams, for administrators and Product Team managers (the server decides; the buttons stay
   // hidden until it says yes). Test on Teams sends the card to yourself, 10 times a day.
   // Send on Teams sends it to everyone, once per release in 24 hours, whoever presses it.
-  const canAskTeams = (p) =>
-    p?.kind === 'release' && (state.member?.role === 'admin' || canNotify(p));
+  const canAskTeams = (p) => p?.kind === 'release' && isReleaseManager(state);
   const teamsTime = (value) =>
     new Date(value).toLocaleString('en-IN', {
       hour: 'numeric',
@@ -89,7 +92,7 @@ export function workspaceFeatures({
     // Page actions: small buttons, each with an icon and a short name.
     const tool = (action, name, label, extra = '') =>
       `<button class="btn text page-tool${extra}" data-hub-action="${action}" data-id="${p.id}">${icon(name)}<span class="label">${label}</span></button>`;
-    return `<section class="related-knowledge" data-related-page="${p.id}"></section><div class="knowledge-page-tools">${canNotify(p) ? tool('notify', 'bell', 'App notification') : ''}${canAskTeams(p) ? `<span class="teams-actions" data-teams-status="${p.id}" hidden>${tool('teams-test', 'user', 'Test on Teams')}${tool('teams', 'chat', 'Send on Teams')}</span>` : ''}${state.pages.some((d) => d.id === p.id && !d._readOnly) ? tool('related', 'link', 'Related pages') : ''}${canDelete(p) ? tool('delete', 'trash', 'Delete', ' danger') : ''}</div>${canAskTeams(p) ? `<p class="teams-note" data-teams-note="${p.id}" hidden>${icon('chat')}<span class="label"></span></p>` : ''}`;
+    return `<section class="related-knowledge" data-related-page="${p.id}"></section><div class="knowledge-page-tools">${canNotify(p) ? tool('notify', 'bell', 'App notification') : ''}${canAskTeams(p) ? `<span class="teams-actions" data-teams-status="${p.id}" hidden>${tool('teams-test', 'user', 'Test on Teams')}${tool('teams', 'chat', 'Send on Teams')}</span>` : ''}${state.pages.some((d) => d.id === p.id && !d._readOnly) && (p.kind !== 'release' || isReleaseManager(state)) ? tool('related', 'link', 'Related pages') : ''}${canDelete(p) ? tool('delete', 'trash', 'Delete', ' danger') : ''}</div>${canAskTeams(p) ? `<p class="teams-note" data-teams-note="${p.id}" hidden>${icon('chat')}<span class="label"></span></p>` : ''}`;
   }
   async function hydrate() {
     for (const group of document.querySelectorAll('[data-teams-status]'))
