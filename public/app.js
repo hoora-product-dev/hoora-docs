@@ -1165,7 +1165,7 @@ function login() {
     icon('microsoft') +
     'Continue with Microsoft</button>';
   return (
-    '<main id="main" class="signin-page"><div class="signin-card"><h1>Continue to Hoora Releases</h1><section id="login-methods"><button class="btn microsoft" type="button" data-action="microsoft-login">' +
+    '<main id="main" class="signin-page"><div class="signin-card"><h1>Continue to Hoora Releases</h1><p id="signin-notice" class="signin-notice" role="alert" hidden></p><section id="login-methods"><button class="btn microsoft" type="button" data-action="microsoft-login">' +
     icon('microsoft') +
     'Continue with Microsoft</button><div class="signin-divider">or</div><button class="btn email-choice" type="button" data-action="email-login">Continue with email</button><p class="signin-note">First time here? Use Microsoft.</p></section><form id="login-form" hidden><div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" autocomplete="username" placeholder="you@hoora.me" required></div><div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><p id="form-error" class="error" role="alert"></p><button class="btn dark" id="login-submit" type="submit">Continue</button><div class="signin-divider">or</div>' +
     microsoft +
@@ -2168,8 +2168,11 @@ function bindEnhancements() {
       }
     });
   }
-  if (state.authError && document.querySelector('#form-error')) {
-    document.querySelector('#form-error').textContent = state.authError;
+  // Why the person is here (sign-in ended, Microsoft sign-in failed): shown above the choices.
+  const signinNotice = document.querySelector('#signin-notice');
+  if (state.authError && signinNotice) {
+    signinNotice.textContent = state.authError;
+    signinNotice.hidden = false;
     state.authError = null;
   }
   document.querySelectorAll('[data-doc-format]').forEach((b) =>

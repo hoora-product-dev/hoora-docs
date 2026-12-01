@@ -2321,3 +2321,14 @@ html[data-theme] .release-editor .live-preview.markdown-body.markdown-body {
   gap: 10px;
   margin-top: 22px;
 }
+.signin-notice {
+  margin: -6px 0 18px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--status-warn) 45%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--status-warn) 12%, transparent);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
