@@ -2094,11 +2094,11 @@ html[data-theme] .markdown-body.markdown-body p.prose-label {
   height: 22px;
 }
 @media (max-width: 700px) {
-  .entry-write-tabs .assist-format .assist-format-label {
-    display: none;
-  }
+  /* On phones the button has its own row: full width, with its label. */
   .entry-write-tabs .assist-format {
-    padding: 6px 8px;
+    width: 100%;
+    margin-left: 0;
+    justify-content: center;
   }
 }
 html[data-theme] .markdown-body.markdown-body .prose-status-warn {

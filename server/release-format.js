@@ -8,9 +8,7 @@ const JIRA = 'https://hooratechteam.atlassian.net/browse/';
 const KEY = /\b([A-Z][A-Z0-9]{1,9}-\d{1,6})\b/;
 
 /** The format every release section follows. The page already shows platform, version and section. */
-export const RELEASE_NOTE_FORMAT = `## Area name (optional, only to group related changes)
-
-### 1. HCUS-1234 — Short, clear title of the change
+export const RELEASE_NOTE_FORMAT = `### 1. HCUS-1234 — Short, clear title of the change
 
 **Status:** Done · **Ticket:** [Open in Jira](${JIRA}HCUS-1234)
 
@@ -206,6 +204,7 @@ export function normalizeReleaseNote(markdown, tickets = {}) {
         intro.push('', `**${text[0].toUpperCase() + text.slice(1).toLowerCase()}**`, '');
         continue;
       }
+      if (/^area name\b|^<.*>$/i.test(text)) continue; // template wording, never a real area
       if (level === 2 && !KEY.test(text) && !/^\d+[.)]/.test(text)) {
         blocks.push({ type: 'group', title: text });
         groupStatus = ''; // a new area starts without a status group
@@ -367,7 +366,7 @@ Rules:
 - Include every change and every ticket key from the notes. Do not merge two different tickets into one change; write the same ticket only once.
 - Do not add a release, platform or sprint title, and no contributors or copyright footer; the page shows those.
 - Number every change 1, 2, 3 … through the whole note. Heading: "### N. KEY — Title". Titles are short and specific (at most about 10 words), in Title Case or sentence case as written.
-- "## Area" headings are optional, only when the notes group changes by area. Never use status headings such as "Released".
+- Optionally, when the notes themselves group changes by area (for example "Car wash and packages"), put "## <that area name>" above its changes. Otherwise use no "##" headings at all. Never use status headings such as "Released".
 - Status is Done, In progress, Blocked or Carried forward, taken from the notes (QA, WIP, testing mean In progress). If the notes do not say, leave the "**Status:**" line out entirely; it is filled in later.
 - "What changed": one bullet per fact stated in the notes, at most 5, each at most about 25 words. A short note gets one bullet. Never pad: no added explanations, benefits, users, screens or details that the notes do not state. Keep important specifics (screens, flows, cities, prices, limits, numbers) from the notes. Always write titles and bullets in English: translate Hindi or Hinglish notes.
 - Put Figma, QA videos and other links on one "**Evidence:**" line as named links separated by " · ".
