@@ -1020,3 +1020,98 @@ body .library-tools > select {
   padding-block: 0;
   line-height: 40px;
 }
+
+/* Home's recently updated documents: two columns of rows under the same section heading. */
+.home-recent {
+  margin-top: 36px;
+}
+.home-recent-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+.home-recent-list > a.home-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.home-recent-list > a.home-row:hover {
+  background: var(--raised);
+}
+@media (max-width: 760px) {
+  .home-recent-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Pages of 20 under long lists. */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 0 8px;
+}
+.pager[hidden] {
+  display: none;
+}
+.pager-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+a.pager-step:hover {
+  background: var(--raised);
+}
+.pager-step[aria-disabled='true'] {
+  color: var(--muted);
+  opacity: 0.5;
+}
+.pager-step .icon svg {
+  width: 15px;
+  height: 15px;
+}
+.pager-count {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/*
+ * One dropdown panel everywhere (filters, your ⋯ menu, a page's ⋯ menu): same border, corner,
+ * shadow, padding and row height, opening right under its button.
+ */
+.filter-menu-panel,
+.account-menu-panel,
+.editor-more .editor-menu {
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px #0004;
+}
+.filter-menu-panel {
+  min-width: max(100%, 220px);
+}
+.filter-menu-panel > a,
+.account-menu-panel > :is(a, button),
+.editor-more .editor-menu > :is(a, button) {
+  min-height: 38px;
+  border-radius: 8px;
+  font-size: 13px;
+}
