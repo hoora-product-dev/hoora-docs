@@ -1690,3 +1690,218 @@ body .timeline-day > h2 {
 .version-section-tabs::-webkit-scrollbar {
   display: none;
 }
+
+/*
+ * One banner size everywhere, desktop and the phone app: the same padding, a 24px title
+ * (20px on phones), 36px buttons and 40px search and filters. No description lines.
+ */
+.page-hero,
+.home-hero {
+  padding: 18px 20px;
+  border-radius: 14px;
+}
+.page-hero {
+  margin-bottom: 20px;
+}
+.page-hero h1,
+body .home .home-hero h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.page-hero > p,
+.page-hero > .view-heading > div > p,
+.page-hero > .view-heading > p {
+  display: none;
+}
+.page-hero .toolbar-actions .btn,
+.page-hero .view-heading .btn,
+.page-hero .reader-heading .btn,
+.page-hero .notice-heading .btn {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.page-hero .iconbtn,
+.home-hero .home-bell {
+  width: 36px;
+  height: 36px;
+}
+body .page-hero > .library-tools,
+body .page-hero > .list-toolbar,
+body .home .home-hero .home-search {
+  margin-top: 14px;
+}
+body .page-hero .library-tools .search,
+body .page-hero .filter-menu > summary,
+body .home .home-hero .home-search {
+  min-height: 40px;
+  height: 40px;
+}
+body .home .home-hero .home-search input {
+  font-size: 14px;
+}
+.home-hero-top {
+  align-items: center;
+  min-height: 0;
+}
+body .home .home-hero .home-date {
+  margin: 0 0 2px;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .page-hero,
+  .home-hero {
+    padding: 14px;
+  }
+  .page-hero h1,
+  body .home .home-hero h1 {
+    font-size: 20px;
+  }
+  .page-hero {
+    margin-bottom: 14px;
+  }
+}
+/* Every banner's title row is the same 36px, with or without buttons. */
+body .page-hero > .reader-heading,
+body .page-hero > .view-heading,
+body .page-hero > .notice-heading,
+body .page-hero > .upcoming-release-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+}
+body .page-hero > :is(.reader-heading, .view-heading, .notice-heading) > div {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+body .page-hero > h1 {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+body .page-hero > .list-toolbar,
+body .page-hero > .library-tools {
+  margin-bottom: 0;
+}
+body .page-hero .toolbar-actions {
+  padding: 0;
+  margin: 0;
+}
+/* Tables (Activity, Structure…): compact rows like the lists elsewhere. */
+body .layout > main table th,
+body .layout > main table td {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  font-size: 13px;
+}
+
+/* Account cards: compact everywhere (smaller headings, less padding). */
+body .setting-card {
+  padding: 18px 20px;
+  border-radius: 14px;
+}
+body .setting-card h2,
+body .setting-card .section-top h2 {
+  margin: 0;
+  font-size: 17px;
+}
+body .setting-card .section-top {
+  min-height: 0;
+  margin-bottom: 10px;
+}
+/* Profile (phones): your card is the page's banner, with the same glow. */
+body .profile-card {
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      120% 140% at 100% 0%,
+      color-mix(in srgb, #ff3b30 16%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      90% 120% at 0% 100%,
+      color-mix(in srgb, #ff3b30 7%, transparent),
+      transparent 60%
+    ),
+    var(--surface);
+}
+@media (max-width: 900px) {
+  /* Banner buttons are icon-only on phones, so the title row stays on one line. */
+  .page-hero .toolbar-actions .btn,
+  .page-hero .view-heading .btn,
+  .page-hero .reader-heading .btn {
+    width: 36px;
+    min-width: 36px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+  .page-hero .toolbar-actions .btn .icon,
+  .page-hero .view-heading .btn .icon,
+  .page-hero .reader-heading .btn .icon {
+    font-size: 14px;
+  }
+  body .page-hero > :is(.reader-heading, .view-heading) {
+    flex-wrap: nowrap;
+  }
+  body .page-hero .library-tools {
+    gap: 8px;
+  }
+  body .setting-card {
+    padding: 14px 16px;
+  }
+  body .profile-card {
+    padding: 16px;
+  }
+}
+@media (max-width: 900px) {
+  /* Phones: title and icon buttons on one row; search on top, filters share the row below. */
+  body .page-hero > :is(.reader-heading, .view-heading, .notice-heading) {
+    flex-direction: row;
+    align-items: center;
+  }
+  body .page-hero > :is(.reader-heading, .view-heading) > .toolbar-actions {
+    flex: none;
+    width: auto;
+  }
+  body .page-hero .library-tools .search {
+    flex: 1 1 100%;
+  }
+  body .page-hero .library-tools .filter-menu {
+    flex: 1 1 0;
+  }
+}
+@media (max-width: 900px) {
+  body .page-hero .library-tools {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  body .page-hero .library-tools .filter-menu {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  body .page-hero .filter-menu-label {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  /* Phones: each date is a small label right above its releases. */
+  body .timeline-day > h2 {
+    height: auto;
+    margin: 0 0 8px;
+    line-height: 1.3;
+  }
+  body .timeline-day {
+    margin-bottom: 18px;
+  }
+}
