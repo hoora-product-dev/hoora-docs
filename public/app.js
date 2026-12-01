@@ -1125,24 +1125,28 @@ function installPage() {
   const primaryIcon = standalone ? (signedIn ? 'bell' : 'microsoft') : 'download';
   return `<main id="main" class="install-page"><section class="install-card"><div class="install-mark-wrap"><img class="install-mark" src="/releases-icon-192.png" alt=""></div><h1>Hoora Releases</h1><p class="install-lede">Install on your phone or computer for faster access and a cleaner app experience.</p><button class="btn install-primary" type="button" data-action="${primaryAction}">${icon(primaryIcon)}${primaryLabel}</button><div class="install-divider"><span>OR</span></div><a class="btn install-browser" href="#/releases">Continue in Browser ${icon('arrow')}</a></section></main>`;
 }
-/** Home's platform cards: each platform with its latest release, newest platforms first in set order. */
+/**
+ * Home's top 5: the platforms with the most recent releases, newest first, each with its latest
+ * version and date.
+ */
 function homePlatforms() {
   const records = releaseRecords(true);
   return [...new Map(records.map((r) => [r.project.id, r.project])).values()]
-    .sort(platformOrder)
     .map((project) => {
-      const own = records
+      const latest = records
         .filter((r) => r.project.id === project.id)
-        .sort((a, b) => new Date(b.page.published_at) - new Date(a.page.published_at));
-      return {
-        name: displayPlatformName(project.name),
-        icon: toneIcon(project.icon, project.color),
-        href: `#/releases?project=${encodeURIComponent(project.slug || slugify(project.name))}`,
-        version: versionKey(own[0].page.version),
-        date: date(own[0].page.published_at),
-        count: own.length,
-      };
-    });
+        .sort((a, b) => new Date(b.page.published_at) - new Date(a.page.published_at))[0];
+      return { project, latest };
+    })
+    .sort((a, b) => new Date(b.latest.page.published_at) - new Date(a.latest.page.published_at))
+    .slice(0, 5)
+    .map(({ project, latest }) => ({
+      name: displayPlatformName(project.name),
+      icon: toneIcon(project.icon, project.color),
+      href: publishedRoute(latest.page, state.projects),
+      version: versionKey(latest.page.version),
+      date: date(latest.page.published_at),
+    }));
 }
 function home() {
   // Signed in, Home has the same sidebar as the other pages.

@@ -1,6 +1,6 @@
 /**
  * Home, a minimal dashboard: a header banner (today's date and a greeting with the notification
- * bell beside them, then the search), then compact cards: each platform's latest release,
+ * bell beside them, then the search), then the 5 most recently released platforms (newest first),
  * and recently updated documents when there are any.
  * docIcon: the icon for a document.
  */
@@ -19,7 +19,7 @@ export function homePage({ state, e, icon, link, docIcon = () => '', platforms =
   const platformCards = platforms.length
     ? panel(
         'home-platforms-title',
-        'Platforms',
+        'Latest releases',
         '#/releases',
         'All release notes',
         platforms
