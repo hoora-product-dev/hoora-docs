@@ -447,7 +447,7 @@ async function api(path, { method = 'GET', body, headers = {}, authRetry = 0 } =
   // Read-only lookups (search, permission checks, view counts) don't change it.
   if (
     method !== 'GET' &&
-    !/^\/rest\/v1\/rpc\/docs_(search|track|can_publish_page_for)\b/.test(path)
+    !/^\/rest\/v1\/rpc\/docs_(search|track|can_publish_page_for|access_report)\b/.test(path)
   )
     markWorkspaceStale();
   const token = await getToken();
@@ -510,13 +510,105 @@ function markWorkspaceStale() {
 }
 const workspaceIsFresh = () => Date.now() - workspaceLoadedAt < WORKSPACE_FRESH_FOR;
 async function load() {
-  workspaceLoadedAt = 0;
-  searchService.clear();
-  const [types, verticals, published] = await Promise.all([
+  // Two rounds, not eight: first what anyone may see plus your own member row, then (signed in)
+  // the rest of the workspace together. State is swapped in only once everything has arrived,
+  // so a page drawn meanwhile never sees half-loaded data.
+  const [types, verticals, published, aliases, own] = await Promise.all([
     db('docs_types', '?select=*&order=name'),
     db('docs_verticals', '?select=*&order=name'),
     db('docs_published_index', '?select=*&order=published_at.desc'),
+    db('docs_slug_aliases', '?select=*'),
+    state.session
+      ? db('docs_members', `?id=eq.${state.session.user.id}&select=*`)
+      : Promise.resolve([]),
   ]);
+  const member = own[0]?.active ? own[0] : null;
+  const next = {
+    member,
+    pages: [],
+    folders: [],
+    projects: [],
+    projectSections: [],
+    entries: [],
+    releases: [],
+    unreadNoticeCount: 0,
+    teams: [],
+    teamMembers: [],
+    grants: [],
+    access: {},
+  };
+  if (member && member.password_setup_complete) {
+    const editor = canEdit(member.role);
+    const [
+      teams,
+      teamMembers,
+      grants,
+      access,
+      members,
+      pages,
+      folders,
+      projects,
+      releases,
+      entries,
+      notices,
+      projectSections,
+    ] = await Promise.all([
+      db('docs_teams', '?select=*&order=name'),
+      db('docs_team_members', '?select=*&order=email'),
+      db('docs_access_grants', '?select=*&order=created_at.desc'),
+      db('rpc/docs_access_report', '', { method: 'POST', body: {} }),
+      db('docs_members', '?select=id,name,email,role,active&order=name').catch(() => []),
+      editor
+        ? db(
+            'docs_pages',
+            '?select=id,title,slug,kind,vertical_id,folder_id,summary,version,tags,created_by,updated_by,revision,created_at,updated_at,format,artifact_path,visibility,custom_fields,team_id,source_url,source_type,file_metadata&order=updated_at.desc',
+          )
+        : Promise.resolve(null),
+      db('docs_folders', '?select=*&order=name'),
+      db('docs_projects', '?select=*&order=position.asc.nullslast,name'),
+      db('docs_releases', '?select=*'),
+      db(
+        'docs_entries',
+        '?select=id,release_id,vertical_id,submitted,author_id,author_name,updated_by,updated_name,revision,created_at,updated_at&order=created_at',
+      ),
+      Promise.all([
+        db('docs_notices', '?select=id,page_id'),
+        db('docs_notice_reads', '?select=notice_id'),
+      ]).catch(() => null),
+      db('docs_project_sections', '?select=*&order=sort_order.asc'),
+    ]);
+    let pageList = pages || published.map((p) => ({ ...p, updated_at: p.published_at }));
+    if (editor) {
+      const writableIds = new Set(pageList.map((p) => p.id));
+      pageList = pageList.concat(
+        published
+          .filter((p) => !writableIds.has(p.id))
+          .map((p) => ({ ...p, _readOnly: true, updated_at: p.published_at })),
+      );
+    }
+    let unread = 0;
+    if (notices) {
+      const seen = new Set(notices[1].map((r) => r.notice_id));
+      unread = notices[0].filter(
+        (n) => !seen.has(n.id) && published.some((p) => p.id === n.page_id),
+      ).length;
+    }
+    Object.assign(next, {
+      teams,
+      teamMembers,
+      grants,
+      access,
+      members,
+      pages: pageList,
+      folders,
+      projects,
+      releases,
+      entries,
+      unreadNoticeCount: unread,
+      projectSections,
+    });
+  }
+  searchService.clear();
   state.types = types;
   Object.keys(names).forEach((k) => delete names[k]);
   types.forEach((t) => {
@@ -524,73 +616,47 @@ async function load() {
   });
   state.verticals = verticals;
   state.published = published;
-  state.aliases = await db('docs_slug_aliases', '?select=*');
-  state.member = null;
-  state.pages = [];
-  state.folders = [];
-  state.projects = [];
-  state.projectSections = [];
-  state.entries = [];
-  state.releases = [];
-  state.unreadNoticeCount = 0;
-  state.teams = [];
-  state.teamMembers = [];
-  state.grants = [];
-  state.access = {};
-  state.canUpcoming = false;
-  if (state.session) {
-    const members = await db('docs_members', `?id=eq.${state.session.user.id}&select=*`);
-    state.member = members[0]?.active ? members[0] : null;
-    if (state.member && state.member.password_setup_complete) {
-      [state.teams, state.teamMembers, state.grants, state.access, state.members] =
-        await Promise.all([
-          db('docs_teams', '?select=*&order=name'),
-          db('docs_team_members', '?select=*&order=email'),
-          db('docs_access_grants', '?select=*&order=created_at.desc'),
-          db('rpc/docs_access_report', '', { method: 'POST', body: {} }),
-          db('docs_members', '?select=id,name,email,role,active&order=name').catch(() => []),
-        ]);
-      [state.pages, state.folders] = await Promise.all([
-        canEdit(state.member.role)
-          ? db(
-              'docs_pages',
-              '?select=id,title,slug,kind,vertical_id,folder_id,summary,version,tags,created_by,updated_by,revision,created_at,updated_at,format,artifact_path,visibility,custom_fields,team_id,source_url,source_type,file_metadata&order=updated_at.desc',
-            )
-          : Promise.resolve(state.published.map((p) => ({ ...p, updated_at: p.published_at }))),
-        db('docs_folders', '?select=*&order=name'),
-      ]);
-      const writableIds = new Set(state.pages.map((p) => p.id));
-      if (canEdit(state.member.role))
-        state.pages.push(
-          ...state.published
-            .filter((p) => !writableIds.has(p.id))
-            .map((p) => ({ ...p, _readOnly: true, updated_at: p.published_at })),
-        );
-      [state.projects, state.releases, state.entries] = await Promise.all([
-        db('docs_projects', '?select=*&order=position.asc.nullslast,name'),
-        db('docs_releases', '?select=*'),
-        db(
-          'docs_entries',
-          '?select=id,release_id,vertical_id,submitted,author_id,author_name,updated_by,updated_name,revision,created_at,updated_at&order=created_at',
-        ),
-      ]);
-      try {
-        const [notices, reads] = await Promise.all([
-          db('docs_notices', '?select=id,page_id'),
-          db('docs_notice_reads', '?select=notice_id'),
-        ]);
-        const seen = new Set(reads.map((r) => r.notice_id));
-        state.unreadNoticeCount = notices.filter(
-          (n) => !seen.has(n.id) && state.published.some((p) => p.id === n.page_id),
-        ).length;
-      } catch {
-        state.unreadNoticeCount = 0;
-      }
-      state.projectSections = await db('docs_project_sections', '?select=*&order=sort_order.asc');
-      state.canUpcoming = levels.collection('upcoming') >= 1;
-    }
-  }
+  state.aliases = aliases;
+  Object.assign(state, next);
+  state.canUpcoming =
+    !!(member && member.password_setup_complete) && levels.collection('upcoming') >= 1;
   workspaceLoadedAt = Date.now();
+}
+
+/** One workspace refresh at a time; callers that arrive meanwhile share it. */
+let workspaceLoading = null;
+function refreshWorkspace() {
+  return (workspaceLoading ||= load().finally(() => (workspaceLoading = null)));
+}
+
+/**
+ * Data older than two minutes is refreshed after the page is already on screen. The page is
+ * drawn again only if something changed, you are still there, and you are not typing, editing
+ * or in a dialog.
+ */
+async function refreshInBackground(route) {
+  const signature = () =>
+    JSON.stringify([
+      state.published.map((p) => p.id + (p.published_at || '')),
+      state.unreadNoticeCount,
+      state.member?.role,
+      state.pages.length,
+      state.releases.length,
+      state.entries.length,
+      state.projects.map((p) => p.id + p.icon + p.position),
+    ]);
+  const before = signature();
+  try {
+    await refreshWorkspace();
+  } catch {
+    return;
+  }
+  const busy =
+    state.dirty ||
+    document.activeElement?.matches?.('input, textarea, select, [contenteditable]') ||
+    document.querySelector('dialog[open]') ||
+    /^#\/(edit|new)\//.test(route);
+  if (route === routeHash() && !busy && signature() !== before) await render();
 }
 async function hydrateRoute(route, id) {
   if (!id) return;
@@ -748,7 +814,10 @@ async function uploadFeedbackScreenshot(file) {
 }
 function settingsSidebar(route) {
   const admin = state.member?.role === 'admin' && route !== 'account' && route !== 'profile';
-  return `<aside class="sidebar settings-sidebar" aria-label="Navigation">${sectionNav(admin ? 'admin' : route)}</aside>`;
+  if (!admin)
+    return `<aside class="sidebar settings-sidebar" aria-label="Navigation">${sectionNav(route)}</aside>`;
+  // Admin settings is a view of its own: a way back, then only the admin pages.
+  return `<aside class="sidebar settings-sidebar admin-sidebar" aria-label="Admin settings"><a class="sidelink rail-back" href="#/home">${icon('back')}<span>Back to Hoora Releases</span></a><div class="rail-label">Admin settings</div>${adminLinks()}</aside>`;
 }
 
 /** Phones and the installed app: primary destinations in a bottom tab bar. */
@@ -2006,7 +2075,8 @@ function bind() {
     }
   const platformNames = (state.projects || []).map((p) => displayPlatformName(p.name));
   rollingHint(document.querySelector('#home-query'), [
-    'SOPs',
+    // Only suggest what exists: SOPs once there are some.
+    (state.published || []).some((p) => p.kind === 'sop') && 'SOPs',
     ...platformNames.flatMap((name) => [name, latest.get(name)]),
   ]);
   if (!document.querySelector('.assistant-panel')) assistantOpen = false;
@@ -2482,24 +2552,14 @@ document.addEventListener('click', (event) => {
 });
 
 /**
- * The sidebar, the same on every page and shaped by role: Home, Notifications, Release notes,
- * Library, and Admin for admins. The section you are in is open; the arrow opens or folds the
+ * The sidebar, the same on every page: Home, Release notes and Library, with search at the top
+ * and you at the bottom (your ⋯ menu holds Notifications and, for admins, Admin settings). The section you are in is open; the arrow opens or folds the
  * others, and a section's name goes to its first page (All platforms, All).
  */
 function sectionNav(active, inner = {}) {
   const role = state.member?.role;
-  const unread = state.unreadNoticeCount;
   const sections = [
     ['home', '#/home', 'grid', 'Home'],
-    [
-      'notifications',
-      '#/notifications',
-      'bell',
-      'Notifications',
-      unread
-        ? `<small class="nav-badge" aria-label="${unread} unread">${unread > 99 ? '99+' : unread}</small>`
-        : '',
-    ],
     ['releases', '#/releases', 'release', 'Release notes', '', inner.releases ?? releaseLinks()],
     [
       'library',
@@ -2509,7 +2569,6 @@ function sectionNav(active, inner = {}) {
       '',
       inner.library ?? libraryLinks(canEdit(role)),
     ],
-    ...(role === 'admin' ? [['admin', '#/access', 'settings', 'Admin', '', adminLinks()]] : []),
   ];
   return sections
     .map(([key, href, glyph, label, extra = '', links = '']) => {
@@ -2521,7 +2580,7 @@ function sectionNav(active, inner = {}) {
     .join('');
 }
 
-/** Admin pages, under Admin in the sidebar (admins only). */
+/** Admin settings pages, listed in the admin view's own sidebar. */
 function adminLinks() {
   const route = primaryArea();
   return settingsLinks(state.member)
@@ -3239,11 +3298,13 @@ window.addEventListener('hashchange', async () => {
   state.dirty = false;
   const route = routeHash();
   try {
-    // Fresh workspace data is reused; the loader only appears if the page is slow.
+    // The page shows straight away from data already here; stale data refreshes behind it.
+    const stale = !workspaceIsFresh();
     await withVehicleLoader(async () => {
-      if (!workspaceIsFresh()) await load();
+      if (!workspaceLoadedAt) await refreshWorkspace();
       if (route === routeHash()) await render();
     });
+    if (stale && workspaceLoadedAt) refreshInBackground(route);
   } catch (err) {
     toast(err.message, true);
   }

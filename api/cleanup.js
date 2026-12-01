@@ -4,7 +4,7 @@ import { isScheduledRun } from '../server/cron.js';
 import { botReady, keyReminder } from '../server/teams-bot.js';
 
 // Vercel invokes this endpoint once per day: it signs out devices unused for 30
-// days, keeps 7 days of activity, removes files of deleted documents, and reminds Harsh and
+// days, keeps 30 days of activity, removes files of deleted documents, and reminds Harsh and
 // Rahul in Teams before the Hoora Releases bot key runs out.
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');

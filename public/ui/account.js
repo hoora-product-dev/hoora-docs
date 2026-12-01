@@ -36,12 +36,23 @@ export function profilePage({ state, e, icon, avatar, theme, role }) {
 export function accountMenu({ state, e, icon, avatar, theme, role = '' }) {
   const member = state.member;
   if (!member) return '';
-  // In the sidebar (role given), admin pages already sit under Admin, so the menu keeps Account.
-  const links = settingsLinks(member).filter(
-    ([route]) => !role || member.role !== 'admin' || route === 'account',
-  );
-  return `<details class="account-menu"><summary aria-label="Account and settings" title="${e(member.name || member.email)}"><span class="user-avatar">${avatar}</span>${role ? `<span class="account-menu-name"><strong>${e(String(member.name || member.email).replace(/\s+/g, ' '))}</strong><small>${e(role)}</small></span>${icon('more')}` : ''}</summary><div class="account-menu-panel"><div class="account-menu-identity"><strong>${e(member.name || member.email)}</strong><small>${e(member.email)}</small></div>${links
-    .map(([route, glyph, label]) => `<a href="#/${route}">${icon(glyph)}<span>${label}</span></a>`)
+  const unread = state.unreadNoticeCount || 0;
+  // In the sidebar (role given): Account (and Teams for non-admins), Notifications with its
+  // count, and for admins one "Admin settings" entry that opens the admin view.
+  const links = role
+    ? [
+        ...settingsLinks(member).filter(
+          ([route]) => route === 'account' || (route === 'access' && member.role !== 'admin'),
+        ),
+        ['notifications', 'bell', 'Notifications', unread],
+        ...(member.role === 'admin' ? [['access', 'settings', 'Admin settings']] : []),
+      ]
+    : settingsLinks(member);
+  return `<details class="account-menu"><summary aria-label="Account and settings" title="${e(member.name || member.email)}"><span class="user-avatar">${avatar}</span>${role && unread ? '<span class="menu-dot" aria-hidden="true"></span>' : ''}${role ? `<span class="account-menu-name"><strong>${e(String(member.name || member.email).replace(/\s+/g, ' '))}</strong><small>${e(role)}</small></span>${icon('more')}` : ''}</summary><div class="account-menu-panel"><div class="account-menu-identity"><strong>${e(member.name || member.email)}</strong><small>${e(member.email)}</small></div>${links
+    .map(
+      ([route, glyph, label, count]) =>
+        `<a href="#/${route}">${icon(glyph)}<span>${label}</span>${count ? `<small class="nav-badge">${count > 99 ? '99+' : count}</small>` : ''}</a>`,
+    )
     .join(
       '',
     )}<div class="account-menu-divider"></div><button type="button" data-action="theme">${icon(theme === 'dark' ? 'sun' : 'moon')}<span>${theme === 'dark' ? 'Light theme' : 'Dark theme'}</span></button><button type="button" data-action="logout">${icon('logout')}<span>Sign out</span></button></div></details>`;

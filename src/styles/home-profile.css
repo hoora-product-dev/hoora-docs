@@ -617,70 +617,12 @@ body .home-search {
   }
 }
 
-/* Home: today's date above the greeting, then quick numbers that open what they count. */
+/* Home: today's date above the greeting. */
 .home-date {
   margin: 0 0 6px;
   color: var(--muted);
   font-size: 14px;
   font-weight: 500;
-}
-.home-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin: 28px 0 8px;
-}
-.home-stat {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  align-items: center;
-  column-gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--ink);
-  text-decoration: none;
-}
-.home-stat:hover {
-  background: var(--raised);
-}
-.home-stat-icon {
-  display: grid;
-  grid-row: span 2;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: var(--raised);
-}
-.home-stat-icon .icon svg {
-  width: 18px;
-  height: 18px;
-}
-.home-stat strong {
-  font-size: 22px;
-  font-weight: 650;
-  line-height: 1.1;
-}
-.home-stat small {
-  color: var(--muted);
-  font-size: 12px;
-}
-@media (max-width: 900px) {
-  .home-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 22px;
-  }
-  .home-stat {
-    padding: 12px;
-  }
-  .home-stat-icon {
-    width: 34px;
-    height: 34px;
-  }
 }
 @media (min-width: 901px) and (hover: hover) {
   /* The sidebar's scrollbar shows only while you are over the sidebar. */
@@ -689,5 +631,83 @@ body .home-search {
   }
   .has-rail .sidebar:hover {
     scrollbar-color: var(--line) transparent;
+  }
+}
+
+/*
+ * Home with only one kind of content (say releases, no documents yet): that list takes the
+ * full width with its rows in two columns. With nothing at all, a short note.
+ */
+body .home-columns.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+body .home-list.wide {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  align-content: start;
+}
+body .home-list.wide > div {
+  grid-column: 1 / -1;
+}
+@media (max-width: 760px) {
+  body .home-list.wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.home-empty {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 48px 20px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+.home-empty h2 {
+  margin: 6px 0 0;
+  color: var(--ink);
+  font-size: 17px;
+}
+.home-empty p {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* The ⋯ menu: a red dot on your photo while something is unread; counts sit at the right. */
+.rail-footer .account-menu > summary {
+  position: relative;
+}
+.rail-footer .menu-dot {
+  position: absolute;
+  top: 6px;
+  left: 34px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger, #e5484d);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.account-menu-panel > a .nav-badge {
+  margin-left: auto;
+}
+/* Admin settings: its own view, with a way back to the rest of Hoora Releases. */
+.admin-sidebar .rail-back {
+  margin-bottom: 6px;
+  color: var(--muted);
+}
+.admin-sidebar .rail-back:hover {
+  color: var(--ink);
+}
+@media (min-width: 901px) {
+  /*
+   * The sidebar never changes width: room for its scrollbar is always kept, so nothing shifts
+   * when a scrollbar appears or goes (say, when the ⋯ menu opens or a section unfolds).
+   */
+  .has-rail .sidebar {
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
   }
 }
