@@ -758,3 +758,265 @@ body .home-list.wide > div {
     display: none;
   }
 }
+
+/*
+ * Filters on list pages: a dropdown button that names the filter and what is chosen
+ * ("Platform: Customer App"), opening a menu with icon, count and a check; "Clear" beside it
+ * while a filter is on. Same height as the search box and the status select beside it.
+ */
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 24px;
+}
+.filter-menu {
+  position: relative;
+}
+.filter-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  white-space: nowrap;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+.filter-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.filter-menu > summary:hover,
+.filter-menu[open] > summary {
+  border-color: color-mix(in srgb, var(--ink) 30%, var(--line));
+}
+.filter-menu > summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.filter-menu.filtered > summary {
+  border-color: color-mix(in srgb, var(--ink) 45%, var(--line));
+  background: var(--raised);
+}
+.filter-menu > summary .icon svg {
+  width: 16px;
+  height: 16px;
+}
+.filter-menu-label {
+  color: var(--muted);
+}
+.filter-menu > summary strong {
+  font-weight: 600;
+}
+.filter-menu-caret {
+  display: inline-flex;
+  margin-left: 2px;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.filter-menu-caret .icon svg {
+  transform: rotate(90deg);
+}
+.filter-menu[open] .filter-menu-caret {
+  transform: rotate(180deg);
+}
+.filter-menu-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+  min-width: 240px;
+  max-height: min(60dvh, 420px);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px #0004;
+}
+.filter-menu-panel > a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: none;
+}
+.filter-menu-panel > a:hover {
+  background: var(--raised);
+}
+.filter-menu-panel > a.active {
+  font-weight: 600;
+}
+.filter-menu-panel > a > span:not(.icon) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filter-menu-panel .icon {
+  display: inline-flex;
+  flex: none;
+}
+.filter-menu-panel .icon svg {
+  width: 16px;
+  height: 16px;
+}
+.filter-menu-panel small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.filter-menu-panel > a > .icon:last-child {
+  color: var(--ink);
+}
+.filter-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+.filter-clear:hover {
+  color: var(--ink);
+}
+.filter-clear .icon svg {
+  width: 14px;
+  height: 14px;
+}
+.library-tools {
+  flex-wrap: wrap;
+}
+@media (max-width: 700px) {
+  /* Phones: the menu spans the screen width under its button. */
+  .filter-menu {
+    position: static;
+  }
+  .library-tools,
+  .list-toolbar {
+    position: relative;
+  }
+  .filter-menu-panel {
+    right: 0;
+    min-width: 0;
+  }
+  .library-tools .search {
+    flex-basis: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .filter-menu-caret {
+    transition: none;
+  }
+}
+
+/* Home: a card per platform with its latest release. */
+.home-platforms {
+  margin-top: 36px;
+}
+.home-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.home-section-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.home-section-heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.home-section-heading a .icon svg {
+  width: 15px;
+  height: 15px;
+}
+.platform-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+.platform-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.platform-card:hover {
+  border-color: color-mix(in srgb, var(--ink) 25%, var(--line));
+  background: var(--raised);
+}
+.platform-card .tone-icon {
+  width: 40px;
+  height: 40px;
+}
+.platform-card-copy {
+  display: grid;
+  min-width: 0;
+}
+.platform-card-copy strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.platform-card-copy span {
+  font-size: 13px;
+  font-weight: 600;
+}
+.platform-card-copy small {
+  color: var(--muted);
+  font-weight: 450;
+}
+.platform-card-count {
+  grid-column: 1 / -1;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .platform-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .platform-card {
+    padding: 12px;
+  }
+}
+/* The search box, filter buttons and status select in one row: same 42px height, text centred. */
+body .library-tools .search {
+  min-height: 42px;
+}
+body .library-tools > select {
+  height: 42px;
+  min-height: 42px;
+  padding-block: 0;
+  line-height: 40px;
+}

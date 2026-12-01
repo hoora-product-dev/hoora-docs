@@ -111,7 +111,7 @@ export function upcomingFeature({ state, appApi, e, icon, dialog, modal, toast, 
     current = slug ? releases.find((release) => release.slug === slug) : releases[0];
     if (!current)
       return frame(
-        `<div class="reader-heading"><h1>Upcoming releases</h1>${canManage ? '<a class="btn outline" href="#/upcoming?create=1">' + icon('plus') + 'Add upcoming release</a>' : ''}</div>${empty(slug ? 'This release is unavailable or access has not been granted.' : 'No upcoming releases are available to your account.')}`,
+        `<a class="native-back" href="#/releases">${icon('back')}Release notes</a><div class="reader-heading"><h1>Upcoming releases</h1>${canManage ? '<a class="btn outline" href="#/upcoming?create=1">' + icon('plus') + 'Add upcoming release</a>' : ''}</div>${empty(slug ? 'This release is unavailable or access has not been granted.' : 'No upcoming releases are available to your account.')}`,
       );
     if (screen.settings) return settingsPage(current);
     if (screen.ticket) return ticketPage(screen.ticket, generation);
@@ -129,7 +129,7 @@ export function upcomingFeature({ state, appApi, e, icon, dialog, modal, toast, 
       content = `<div class="upcoming-load-error" role="alert"><p>${e(error.message)}</p><button class="btn outline" data-upcoming="refresh">Try again</button></div>`;
     }
     return frame(
-      `<header class="upcoming-release-header"><div><p class="upcoming-release-version">Upcoming · ${e(release.version)}</p><h1>${e(release.title)}</h1><p>Target release · ${e(date(release.releaseDate))}</p></div><div class="toolbar-actions"><button class="btn outline" data-upcoming="copy">${icon('link')}Copy link</button>${canManage ? `<a class="btn outline" href="${path(release)}/settings">${icon('settings')}Manage</a>` : ''}</div></header>${releases.length > 1 ? `<div class="field upcoming-release-select"><label for="upcoming-release-select">Release</label><select id="upcoming-release-select">${releases.map((r) => `<option value="${e(r.slug)}" ${r.id === release.id ? 'selected' : ''}>${e(r.title)} · ${e(r.version)}</option>`).join('')}</select></div>` : ''}${content}`,
+      `<a class="native-back" href="#/releases">${icon('back')}Release notes</a><header class="upcoming-release-header"><div><p class="upcoming-release-version">Upcoming · ${e(release.version)}</p><h1>${e(release.title)}</h1><p>Target release · ${e(date(release.releaseDate))}</p></div><div class="toolbar-actions"><button class="btn outline" data-upcoming="copy">${icon('link')}Copy link</button>${canManage ? `<a class="btn outline" href="${path(release)}/settings">${icon('settings')}Manage</a>` : ''}</div></header>${releases.length > 1 ? `<div class="field upcoming-release-select"><label for="upcoming-release-select">Release</label><select id="upcoming-release-select">${releases.map((r) => `<option value="${e(r.slug)}" ${r.id === release.id ? 'selected' : ''}>${e(r.title)} · ${e(r.version)}</option>`).join('')}</select></div>` : ''}${content}`,
     );
   }
   // Render Jira's document format with an explicit element allowlist; never insert Jira HTML.

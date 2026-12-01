@@ -1,6 +1,7 @@
 /**
- * Home: a greeting for the time of day with today's date, one search, then the latest
- * releases and recently updated documents. With both, they sit side by side; with only one
+ * Home: a greeting for the time of day with today's date, one search, a card for each platform
+ * (its latest version and date, opening that platform's releases), then the latest releases
+ * and recently updated documents. With both, they sit side by side; with only one
  * kind, that list takes the full width in two columns; with neither, a short note.
  * releaseIcon / docIcon: the icon for a release or a document.
  */
@@ -14,6 +15,7 @@ export function homePage({
   link,
   releaseIcon = () => '',
   docIcon = () => '',
+  platforms = [],
 }) {
   // The database only returns documents this member can open.
   const accessiblePublished = state.member ? state.published : [];
@@ -66,9 +68,17 @@ export function homePage({
         e(state.types.find((type) => type.key === page.kind)?.name || 'Document'),
       ),
   )}`;
+  const platformCards = platforms.length
+    ? `<section class="home-platforms" aria-labelledby="home-platforms-title"><div class="home-section-heading"><h2 id="home-platforms-title">Platforms</h2><a href="#/releases">All release notes ${icon('chevron')}</a></div><div class="platform-grid">${platforms
+        .map(
+          (p) =>
+            `<a class="platform-card" href="${p.href}">${p.icon}<span class="platform-card-copy"><strong>${e(p.name)}</strong><span>v${e(p.version)}<small> · ${e(p.date)}</small></span></span><small class="platform-card-count">${p.count} ${p.count === 1 ? 'release' : 'releases'}</small></a>`,
+        )
+        .join('')}</div></section>`
+    : '';
   const empty =
     state.member && !lists
       ? `<section class="home-empty">${icon('book')}<h2>Nothing here yet</h2><p>Release notes, SOPs and documents will show up here as soon as they are published.</p></section>`
       : '';
-  return `<main id="main" class="home"><div class="home-intro">${state.member ? `<p class="home-date">${today}</p>` : ''}<h1>${firstName ? `${greeting}, ${e(firstName)}` : 'Hoora knowledge, in one place.'}</h1><form id="home-search-form" class="home-search" action="/search" method="get" role="search">${icon('search')}<label class="sr-only" for="home-query">Search knowledge</label><input id="home-query" name="q" type="search" placeholder="Search releases, SOPs and docs…" maxlength="200" autocomplete="off" aria-controls="home-search-results"></form></div><section class="home-search-results" id="home-search-results" aria-label="Search results" hidden><p id="home-search-status" class="search-status" role="status" aria-live="polite"></p><div id="home-results" class="search-result-list"></div></section><div id="home-content" class="home-columns${single ? ' single' : ''}">${lists}${empty}</div></main>`;
+  return `<main id="main" class="home"><div class="home-intro">${state.member ? `<p class="home-date">${today}</p>` : ''}<h1>${firstName ? `${greeting}, ${e(firstName)}` : 'Hoora knowledge, in one place.'}</h1><form id="home-search-form" class="home-search" action="/search" method="get" role="search">${icon('search')}<label class="sr-only" for="home-query">Search knowledge</label><input id="home-query" name="q" type="search" placeholder="Search releases, SOPs and docs…" maxlength="200" autocomplete="off" aria-controls="home-search-results"></form></div><section class="home-search-results" id="home-search-results" aria-label="Search results" hidden><p id="home-search-status" class="search-status" role="status" aria-live="polite"></p><div id="home-results" class="search-result-list"></div></section><div id="home-content">${platformCards}<div class="home-columns${single ? ' single' : ''}">${lists}${empty}</div></div></main>`;
 }
