@@ -749,7 +749,7 @@ function enhanceRail() {
     const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     rail.insertAdjacentHTML(
       'beforeend',
-      `<div class="rail-footer">${accountMenu({ state, e, icon, avatar: memberAvatar(), theme, role: roleName(state.member.role) })}</div>`,
+      `<div class="rail-footer">${accountMenu({ state, e, icon, avatar: memberAvatar(), theme, role: displayRole() })}</div>`,
     );
   }
   rail.insertAdjacentHTML(
@@ -1556,7 +1556,7 @@ async function render() {
           icon,
           avatar: memberAvatar(),
           theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
-          role: roleName(state.member.role),
+          role: displayRole(),
         });
         break;
       case 'browse':
@@ -2413,7 +2413,7 @@ async function account() {
       return team ? `${e(team.name)} · ${e(roleName(m.role))}` : '';
     })
     .filter(Boolean);
-  return `<div class="layout">${settingsSidebar('account')}<main id="main" class="content account-content"><h1>Your account</h1><p class="subtitle">${e(state.member.name)} · ${e(state.member.email)}</p><section class="setting-card"><div class="section-top"><h2>Access</h2><a class="btn text small" href="#/access">Teams</a></div><p>${e(roleName(state.member.role))}${memberships.length ? '<br>' + memberships.join('<br>') : ' · Not in a team yet'}</p></section>${await access.devicesSection()}<section class="setting-card"><h2>Password</h2>${passwordForm()}</section>${state.member.auth_source === 'microsoft' ? '<section class="setting-card"><h2>Microsoft account</h2><p>Company sign-in uses your Microsoft work account.</p><a class="btn outline" href="https://myaccount.microsoft.com/" target="_blank" rel="noopener noreferrer">Manage Microsoft account</a></section>' : ''}</main></div>`;
+  return `<div class="layout">${settingsSidebar('account')}<main id="main" class="content account-content"><h1>Your account</h1><p class="subtitle">${e(state.member.name)} · ${e(state.member.email)}</p><section class="setting-card"><div class="section-top"><h2>Access</h2><a class="btn text small" href="#/access">Teams</a></div><p>${e(displayRole())}${memberships.length ? '<br>' + memberships.join('<br>') : ' · Not in a team yet'}</p></section>${await access.devicesSection()}<section class="setting-card"><h2>Password</h2>${passwordForm()}</section>${state.member.auth_source === 'microsoft' ? '<section class="setting-card"><h2>Microsoft account</h2><p>Company sign-in uses your Microsoft work account.</p><a class="btn outline" href="https://myaccount.microsoft.com/" target="_blank" rel="noopener noreferrer">Manage Microsoft account</a></section>' : ''}</main></div>`;
 }
 function releaseHub() {
   return releaseTimeline();
@@ -2586,6 +2586,25 @@ function manageLegacyOrganization(type, id) {
 function toneIcon(name = 'documentation', color = 'blue') {
   const tone = ['blue', 'green', 'violet', 'orange', 'slate'].includes(color) ? color : 'blue';
   return `<span class="tone-icon tone-${tone}">${icon(name)}</span>`;
+}
+/**
+ * The role a person sees for themselves: their workspace role, or their highest team role
+ * when that is higher (for example "Manager · Product Team").
+ */
+function displayRole() {
+  const member = state.member;
+  if (!member) return '';
+  if (member.role === 'admin') return roleName('admin');
+  const rank = { viewer: 1, contributor: 2, publisher: 3, manager: 4 };
+  const email = String(member.email || '').toLowerCase();
+  const best = state.teamMembers
+    .filter((m) => m.email === email)
+    .sort((a, b) => (rank[b.role] || 0) - (rank[a.role] || 0))[0];
+  if (best && (rank[best.role] || 0) > (rank[member.role] || 0)) {
+    const team = state.teams.find((t) => t.id === best.team_id);
+    return team ? `${roleName(best.role)} · ${team.name}` : roleName(best.role);
+  }
+  return roleName(member.role);
 }
 function roleName(role) {
   return (

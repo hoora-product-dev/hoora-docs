@@ -184,10 +184,14 @@ export function accessFeature({
       )
       .join('')}</select>`;
   const roleSelect = (attrs, selected, label) =>
-    `<select class="access-level" ${attrs} aria-label="${e(label)}">${TEAM_ROLES.map(
-      ([value, name]) =>
-        `<option value="${value}" ${selected === value ? 'selected' : ''}>${name}</option>`,
-    ).join('')}</select>`;
+    `<select class="access-level" ${attrs} aria-label="${e(label)}">${TEAM_ROLES.filter(
+      ([value]) => isAdmin() || value !== 'manager',
+    )
+      .map(
+        ([value, name]) =>
+          `<option value="${value}" ${selected === value ? 'selected' : ''}>${name}</option>`,
+      )
+      .join('')}</select>`;
   const removeButton = (attrs, label) =>
     `<button type="button" class="iconbtn access-remove" ${attrs} aria-label="${e(label)}" title="${e(label)}">${icon('close')}</button>`;
   const canChangeGrant = (grant) => {
@@ -342,10 +346,13 @@ export function accessFeature({
           ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) ||
           personName(a.email).localeCompare(personName(b.email)),
       );
+  /** Admins change any member; a team manager changes only members below manager. */
+  const canEditMember = (m, team) => isAdmin() || (managesTeam(team) && m.role !== 'manager');
   function memberRow(m, team, manage) {
+    const editable = manage && canEditMember(m, team);
     const person = memberByEmail(m.email);
     const name = person?.name || m.email;
-    return `<tr><td><strong>${e(name)}</strong><small>${e(person ? m.email : `${m.email} · Not signed in yet`)}</small></td><td class="access-cell-level">${manage ? roleSelect(`data-team-role="${team.id}" data-email="${e(m.email)}"`, m.role, `Role of ${name}`) : `<span>${teamRoleName(m.role)}</span>`}</td><td class="access-cell-action">${manage ? removeButton(`data-access-action="remove-member" data-team="${team.id}" data-email="${e(m.email)}"`, `Remove ${name} from ${team.name}`) : ''}</td></tr>`;
+    return `<tr><td><strong>${e(name)}</strong><small>${e(person ? m.email : `${m.email} · Not signed in yet`)}</small></td><td class="access-cell-level">${editable ? roleSelect(`data-team-role="${team.id}" data-email="${e(m.email)}"`, m.role, `Role of ${name}`) : `<span>${teamRoleName(m.role)}</span>`}</td><td class="access-cell-action">${editable ? removeButton(`data-access-action="remove-member" data-team="${team.id}" data-email="${e(m.email)}"`, `Remove ${name} from ${team.name}`) : ''}</td></tr>`;
   }
   /** Members grouped by role: Managers, Publishers, Editors, Viewers. */
   function hierarchy(team, manage) {
@@ -443,7 +450,7 @@ export function accessFeature({
       .filter((g) => g.team_id === team.id)
       .map((g) => grantRow(g, { show: 'target' }));
     const owned = allPages().filter((page) => page.team_id === team.id).length;
-    const actions = manage
+    const actions = isAdmin()
       ? `<div class="toolbar-actions"><button type="button" class="btn text" data-access-action="rename-team" data-team="${team.id}">Rename</button><button type="button" class="btn text danger" data-access-action="delete-team" data-team="${team.id}">Delete</button></div>`
       : '';
     const detail = `<div class="access-detail-head"><div><h2 class="access-title">${e(team.name)}</h2><p>${roster.length} ${roster.length === 1 ? 'person' : 'people'}${owned ? ` · <a href="#/workspace?team=${e(team.slug)}">${owned} ${owned === 1 ? 'document' : 'documents'}</a>` : ''}${!manage && myTeamRole(team.id) ? ` · You are ${teamRoleName(myTeamRole(team.id))}` : ''}</p></div>${actions}</div>${section(
@@ -505,7 +512,8 @@ export function accessFeature({
       .filter((m) => m.email === person.email)
       .map((m) => {
         const t = teamOf(m.team_id);
-        return `<tr><td><strong>${e(t?.name || 'Removed team')}</strong></td><td class="access-cell-level">${roleSelect(`data-team-role="${m.team_id}" data-email="${e(m.email)}"`, m.role, `Role in ${t?.name || 'team'}`)}</td><td class="access-cell-action">${removeButton(`data-access-action="remove-member" data-team="${m.team_id}" data-email="${e(m.email)}"`, `Remove from ${t?.name || 'team'}`)}</td></tr>`;
+        const editable = !!t && canEditMember(m, t);
+        return `<tr><td><strong>${e(t?.name || 'Removed team')}</strong></td><td class="access-cell-level">${editable ? roleSelect(`data-team-role="${m.team_id}" data-email="${e(m.email)}"`, m.role, `Role in ${t?.name || 'team'}`) : `<span>${teamRoleName(m.role)}</span>`}</td><td class="access-cell-action">${editable ? removeButton(`data-access-action="remove-member" data-team="${m.team_id}" data-email="${e(m.email)}"`, `Remove from ${t?.name || 'team'}`) : ''}</td></tr>`;
       });
     const direct = state.grants
       .filter((g) => g.email === person.email)
@@ -683,7 +691,7 @@ export function accessFeature({
           ? contentTab(params)
           : teamsTab(params);
     const primary =
-      tab === 'teams' && ['admin', 'manager'].includes(state.member.role)
+      tab === 'teams' && isAdmin()
         ? `<button type="button" class="btn dark" data-access-action="new-team">${icon('plus')}New team</button>`
         : tab === 'people'
           ? `<button type="button" class="btn dark" data-access-action="add-person">${icon('plus')}Add person</button>`
@@ -929,7 +937,12 @@ export function accessFeature({
       if (!emails.length) throw new Error('Select people first.');
       const who = emails.length === 1 ? personName(emails[0]) : `${emails.length} people`;
       return dialog(
-        `<h2>Add to team</h2><p class="small">${e(who)}</p><form><div class="access-form-row"><div class="field"><label for="person-team">Team</label><select id="person-team" name="team" required><option value="">Choose…</option>${state.teams.map((t) => `<option value="${t.id}">${e(t.name)}</option>`).join('')}</select></div><div class="field"><label for="person-team-role">Role</label>${roleSelect('id="person-team-role" name="role"', 'viewer', 'Team role')}</div></div><p class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="btn outline" data-close>Cancel</button><button type="submit" class="btn dark">Add</button></div></form>`,
+        `<h2>Add to team</h2><p class="small">${e(who)}</p><form><div class="access-form-row"><div class="field"><label for="person-team">Team</label><select id="person-team" name="team" required><option value="">Choose…</option>${state.teams
+          .filter((t) => managesTeam(t))
+          .map((t) => `<option value="${t.id}">${e(t.name)}</option>`)
+          .join(
+            '',
+          )}</select></div><div class="field"><label for="person-team-role">Role</label>${roleSelect('id="person-team-role" name="role"', 'viewer', 'Team role')}</div></div><p class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="btn outline" data-close>Cancel</button><button type="submit" class="btn dark">Add</button></div></form>`,
         async (form) => {
           await teamMembers(
             emails.map((email) => ({
