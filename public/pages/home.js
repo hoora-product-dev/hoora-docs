@@ -13,24 +13,36 @@ export function homePage({ state, e, icon, link, docIcon = () => '', platforms =
       (a, b) => new Date(b.updated_at || b.published_at) - new Date(a.updated_at || a.published_at),
     )
     .slice(0, 6);
-  const heading = (id, title, href, label) =>
-    `<div class="home-section-heading"><h2 id="${id}">${title}</h2><a href="${href}">${label} ${icon('chevron')}</a></div>`;
+  // One panel per section: a heading row, then one tidy line per item (like a dashboard table).
+  const panel = (id, title, href, label, rows) =>
+    `<section class="home-panel" aria-labelledby="${id}"><div class="home-panel-head"><h2 id="${id}">${title}</h2><a href="${href}">${label} ${icon('chevron')}</a></div><div class="home-panel-rows">${rows}</div></section>`;
   const platformCards = platforms.length
-    ? `<section class="home-platforms" aria-labelledby="home-platforms-title">${heading('home-platforms-title', 'Platforms', '#/releases', 'All release notes')}<div class="platform-grid">${platforms
-        .map(
-          (p) =>
-            `<a class="platform-card" href="${p.href}">${p.icon}<span class="platform-card-copy"><strong>${e(p.name)}</strong><small>Latest v${e(p.version)} · ${e(p.date)}</small></span>${icon('chevron')}</a>`,
-        )
-        .join('')}</div></section>`
+    ? panel(
+        'home-platforms-title',
+        'Platforms',
+        '#/releases',
+        'All release notes',
+        platforms
+          .map(
+            (p) =>
+              `<a class="home-panel-row" href="${p.href}">${p.icon}<strong>${e(p.name)}</strong><span class="home-panel-meta">v${e(p.version)}</span><span class="home-panel-date">${e(p.date)}</span>${icon('chevron')}</a>`,
+          )
+          .join(''),
+      )
     : '';
-  // One row: icon, the name with its collection underneath, and an arrow.
   const recent = documents.length
-    ? `<section class="home-recent" aria-labelledby="home-recent-title">${heading('home-recent-title', 'Recently updated', state.pages.some((page) => !page._readOnly) ? '#/workspace' : '#/browse', 'Library')}<div class="home-recent-list">${documents
-        .map(
-          (page) =>
-            `<a class="home-row" href="${link(page)}">${docIcon(page)}<span class="home-row-copy"><span>${e(page.title)}</span><small>${e(state.types.find((type) => type.key === page.kind)?.name || 'Document')}</small></span>${icon('chevron')}</a>`,
-        )
-        .join('')}</div></section>`
+    ? panel(
+        'home-recent-title',
+        'Recently updated',
+        state.pages.some((page) => !page._readOnly) ? '#/workspace' : '#/browse',
+        'Library',
+        documents
+          .map(
+            (page) =>
+              `<a class="home-panel-row" href="${link(page)}">${docIcon(page)}<strong>${e(page.title)}</strong><span class="home-panel-meta">${e(state.types.find((type) => type.key === page.kind)?.name || 'Document')}</span><span class="home-panel-date"></span>${icon('chevron')}</a>`,
+          )
+          .join(''),
+      )
     : '';
   const empty =
     state.member && !platformCards && !recent

@@ -1444,3 +1444,194 @@ body .home > .page-end {
 .page-hero > .notice-heading h1 {
   margin: 0;
 }
+
+/*
+ * Home's sections as dashboard panels: one card with a heading row and one tidy line per item
+ * (icon, name, version or collection, date, arrow), separated by thin lines. Nothing wraps.
+ */
+.home-panel {
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.home-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.home-panel-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.home-panel-head a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+.home-panel-head a:hover {
+  color: var(--ink);
+}
+.home-panel-head a .icon svg {
+  width: 14px;
+  height: 14px;
+}
+.home-panel-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 120px auto;
+  align-items: center;
+  column-gap: 14px;
+  min-height: 56px;
+  padding: 8px 18px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.home-panel-row + .home-panel-row {
+  border-top: 1px solid var(--line);
+}
+.home-panel-row:hover {
+  background: var(--raised);
+}
+.home-panel-row .tone-icon {
+  width: 32px;
+  height: 32px;
+}
+.home-panel-row strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-panel-meta {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.home-panel-date {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+}
+.home-panel-row > .icon:last-child {
+  color: var(--muted);
+}
+.home-panel-row > .icon:last-child svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 600px) {
+  /* Phones: name and version on the first line, the date under them. */
+  .home-panel-row {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'icon name meta arrow' 'icon date date arrow';
+    row-gap: 2px;
+  }
+  .home-panel-row .tone-icon {
+    grid-area: icon;
+  }
+  .home-panel-row strong {
+    grid-area: name;
+  }
+  .home-panel-meta {
+    grid-area: meta;
+  }
+  .home-panel-date {
+    grid-area: date;
+    text-align: left;
+  }
+  .home-panel-row > .icon:last-child {
+    grid-area: arrow;
+  }
+}
+
+/* Compact banners: less padding, a smaller title, tighter spacing (Home and every page). */
+.page-hero,
+.home-hero {
+  padding: 20px 24px 22px;
+  border-radius: 16px;
+}
+.page-hero {
+  margin-bottom: 22px;
+}
+body .home .home-hero h1,
+.page-hero h1 {
+  margin-top: 2px;
+  font-size: clamp(22px, 2.1vw, 27px);
+  line-height: 1.2;
+}
+.home-hero-top {
+  min-height: 32px;
+}
+.home-hero .home-bell {
+  width: 34px;
+  height: 34px;
+}
+.home-hero-line,
+.page-hero-line {
+  margin-top: 4px;
+  font-size: 13px;
+}
+body .home .home-hero .home-search {
+  margin-top: 16px;
+  min-height: 46px;
+}
+body .page-hero > .library-tools,
+body .page-hero > .list-toolbar {
+  margin-top: 16px;
+}
+.page-hero .toolbar-actions .btn,
+.page-hero .view-heading .btn {
+  min-height: 38px;
+}
+.home-body {
+  padding-top: 24px;
+}
+@media (max-width: 900px) {
+  .page-hero,
+  .home-hero {
+    padding: 16px;
+  }
+}
+/* Release notes list: compact rows (same height as Home's panel rows), tighter day groups. */
+body .timeline-item {
+  min-height: 56px;
+  padding: 8px 18px;
+  border-radius: 12px;
+}
+body .timeline-item .tone-icon {
+  width: 32px;
+  height: 32px;
+}
+body .timeline-item h3 {
+  font-size: 14px;
+}
+body .timeline-day {
+  padding-block: 0;
+  margin-block: 0 14px;
+}
+body .timeline-day-items {
+  gap: 8px;
+}
+body .timeline-day > h2 {
+  font-size: 12px;
+  line-height: 56px;
+}
+/* Each day's date sits level with the middle of its first release row. */
+body .timeline-day > h2 {
+  display: flex;
+  align-items: center;
+  height: 58px;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+}
