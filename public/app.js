@@ -3789,7 +3789,23 @@ function startupProblem(err) {
   app
     .querySelector('[data-startup="sign-in"]')
     ?.addEventListener('click', () => showSignIn().catch(() => location.reload()));
-  if (noConnection) window.addEventListener('online', () => location.reload(), { once: true });
+  if (noConnection) {
+    // Back online: reload. The browser's "online" signal is not always sent (an installed
+    // app waking from sleep), so the site is also checked quietly every 10 seconds.
+    window.addEventListener('online', () => location.reload(), { once: true });
+    const check = setInterval(async () => {
+      try {
+        const r = await fetch('/manifest.webmanifest?online=' + Date.now(), {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(5000),
+        });
+        if (r.ok) {
+          clearInterval(check);
+          location.reload();
+        }
+      } catch {}
+    }, 10000);
+  }
 }
 try {
   await withVehicleLoader(async () => {
