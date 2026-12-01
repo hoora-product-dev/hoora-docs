@@ -693,14 +693,6 @@ body .home-list.wide > div {
 .account-menu-panel > a .nav-badge {
   margin-left: auto;
 }
-/* Admin settings: its own view, with a way back to the rest of Hoora Releases. */
-.admin-sidebar .rail-back {
-  margin-bottom: 6px;
-  color: var(--muted);
-}
-.admin-sidebar .rail-back:hover {
-  color: var(--ink);
-}
 @media (min-width: 901px) {
   /*
    * The sidebar never changes width: room for its scrollbar is always kept, so nothing shifts
@@ -1224,50 +1216,10 @@ body .platform-card > .icon:last-child svg {
   }
 }
 
-/*
- * Home as a dashboard: a header bar the height of the sidebar's logo area, its bottom line
- * continuing the sidebar's; "Home" on the left, the bell on the right. The content below sits
- * in a centred column. Phones keep the app's own top bar (with its bell) instead.
- */
+/* Home as a dashboard: a header banner, then the content, in a centred column. */
 body .layout > main.home {
   max-width: none;
   padding: 0;
-}
-.home-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: var(--header);
-  padding: 0 var(--page-gutter);
-  border-bottom: 1px solid var(--line);
-  background: var(--bg, var(--surface));
-}
-.home-topbar-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.home-topbar-title .icon svg {
-  width: 17px;
-  height: 17px;
-}
-.home-topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.home-topbar .home-bell {
-  width: 36px;
-  height: 36px;
-  border: 0;
-}
-.home-topbar .home-bell:hover {
-  background: var(--raised);
 }
 .home-body,
 body .home > .page-end {
@@ -1295,16 +1247,78 @@ body .platform-card-copy small {
 .home-section-heading a {
   margin-right: 2px;
 }
+
+/*
+ * Home's header banner: a rounded card with a soft red glow from the brand, the date and the
+ * bell on top, a greeting, one line about the page, and the search.
+ */
+.home-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 28px 32px 32px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      120% 140% at 100% 0%,
+      color-mix(in srgb, #ff3b30 16%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      90% 120% at 0% 100%,
+      color-mix(in srgb, #ff3b30 7%, transparent),
+      transparent 60%
+    ),
+    var(--surface);
+}
+.home-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+}
+body .home .home-hero .home-date {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+body .home .home-hero h1 {
+  margin: 6px 0 0;
+  font-size: clamp(28px, 3.2vw, 38px);
+}
+.home-hero-line {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+body .home .home-hero .home-search {
+  margin-top: 22px;
+  background: var(--bg, var(--surface));
+}
+.home-hero .home-bell {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.home-hero .home-bell:hover {
+  background: var(--raised);
+}
+.home-body {
+  padding-top: 32px;
+}
 @media (max-width: 900px) {
-  .home-topbar {
+  /* Phones: the app's top bar already has the bell. */
+  .home-hero .home-bell {
     display: none;
   }
-  .home-body {
-    padding-top: 24px;
+  .home-hero {
+    padding: 22px 18px 22px;
+    border-radius: 16px;
   }
-}
-/* The header bar matches the sidebar's logo area exactly (page content sets --header to 0). */
-.home-topbar {
-  height: 60px;
-  min-height: 60px;
+  .home-body {
+    padding-top: 18px;
+  }
 }

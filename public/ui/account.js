@@ -36,19 +36,17 @@ export function profilePage({ state, e, icon, avatar, theme, role }) {
 export function accountMenu({ state, e, icon, avatar, theme, role = '' }) {
   const member = state.member;
   if (!member) return '';
-  const unread = state.unreadNoticeCount || 0;
-  // In the sidebar (role given): Account (and Teams for non-admins), Notifications with its
-  // count, and for admins one "Admin settings" entry that opens the admin view.
+  // In the sidebar (role given): Account (and Teams for non-admins), and for admins one
+  // "Admin settings" entry that opens the admin view. Notifications are on Home's bell.
   const links = role
     ? [
         ...settingsLinks(member).filter(
           ([route]) => route === 'account' || (route === 'access' && member.role !== 'admin'),
         ),
-        ['notifications', 'bell', 'Notifications', unread],
         ...(member.role === 'admin' ? [['access', 'settings', 'Admin settings']] : []),
       ]
     : settingsLinks(member);
-  return `<details class="account-menu"><summary aria-label="Account and settings" title="${e(member.name || member.email)}"><span class="user-avatar">${avatar}</span>${role && unread ? '<span class="menu-dot" aria-hidden="true"></span>' : ''}${role ? `<span class="account-menu-name"><strong>${e(String(member.name || member.email).replace(/\s+/g, ' '))}</strong><small>${e(role)}</small></span>${icon('more')}` : ''}</summary><div class="account-menu-panel"><div class="account-menu-identity"><strong>${e(member.name || member.email)}</strong><small>${e(member.email)}</small></div>${links
+  return `<details class="account-menu"><summary aria-label="Account and settings" title="${e(member.name || member.email)}"><span class="user-avatar">${avatar}</span>${role ? `<span class="account-menu-name"><strong>${e(String(member.name || member.email).replace(/\s+/g, ' '))}</strong><small>${e(role)}</small></span>${icon('more')}` : ''}</summary><div class="account-menu-panel"><div class="account-menu-identity"><strong>${e(member.name || member.email)}</strong><small>${e(member.email)}</small></div>${links
     .map(
       ([route, glyph, label, count]) =>
         `<a href="#/${route}">${icon(glyph)}<span>${label}</span>${count ? `<small class="nav-badge">${count > 99 ? '99+' : count}</small>` : ''}</a>`,

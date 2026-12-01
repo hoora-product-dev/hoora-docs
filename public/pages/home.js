@@ -1,7 +1,7 @@
 /**
- * Home, a minimal dashboard: a header bar ("Home" and the notification bell) whose line meets the
- * sidebar's, then today's date and a greeting, one search, and compact cards: each platform's
- * latest release, and recently updated documents when there are any.
+ * Home, a minimal dashboard: a header banner (today's date, the notification bell, a greeting,
+ * one line about the page and the search), then compact cards: each platform's latest release,
+ * and recently updated documents when there are any.
  * docIcon: the icon for a document.
  */
 export function homePage({ state, e, icon, link, docIcon = () => '', platforms = [] }) {
@@ -52,8 +52,5 @@ export function homePage({ state, e, icon, link, docIcon = () => '', platforms =
   const bell = state.member
     ? `<a class="iconbtn home-bell" href="#/notifications" aria-label="Notifications${unread ? `, ${unread} unread` : ''}" title="Notifications">${icon('bell')}${unread ? `<span class="notification-count" aria-hidden="true">${unread > 99 ? '99+' : unread}</span>` : ''}</a>`
     : '';
-  const topbar = state.member
-    ? `<header class="home-topbar"><div class="home-topbar-title">${icon('grid')}<span>Home</span></div><div class="home-topbar-actions">${bell}</div></header>`
-    : '';
-  return `<main id="main" class="home">${topbar}<div class="home-body"><div class="home-intro">${state.member ? `<p class="home-date">${today}</p>` : ''}<h1>${firstName ? `${greeting}, ${e(firstName)}` : 'Hoora knowledge, in one place.'}</h1><form id="home-search-form" class="home-search" action="/search" method="get" role="search">${icon('search')}<label class="sr-only" for="home-query">Search knowledge</label><input id="home-query" name="q" type="search" placeholder="Search releases, SOPs and docs…" maxlength="200" autocomplete="off" aria-controls="home-search-results"></form></div><section class="home-search-results" id="home-search-results" aria-label="Search results" hidden><p id="home-search-status" class="search-status" role="status" aria-live="polite"></p><div id="home-results" class="search-result-list"></div></section><div id="home-content">${platformCards}${recent}${empty}</div></div></main>`;
+  return `<main id="main" class="home"><div class="home-body"><div class="home-intro home-hero"><div class="home-hero-top">${state.member ? `<p class="home-date">${today}</p>` : '<span></span>'}${bell}</div><h1>${firstName ? `${greeting}, ${e(firstName)}` : 'Hoora knowledge, in one place.'}</h1><p class="home-hero-line">Releases, SOPs and documents across Hoora, in one place.</p><form id="home-search-form" class="home-search" action="/search" method="get" role="search">${icon('search')}<label class="sr-only" for="home-query">Search knowledge</label><input id="home-query" name="q" type="search" placeholder="Search releases, SOPs and docs…" maxlength="200" autocomplete="off" aria-controls="home-search-results"></form></div><section class="home-search-results" id="home-search-results" aria-label="Search results" hidden><p id="home-search-status" class="search-status" role="status" aria-live="polite"></p><div id="home-results" class="search-result-list"></div></section><div id="home-content">${platformCards}${recent}${empty}</div></div></main>`;
 }

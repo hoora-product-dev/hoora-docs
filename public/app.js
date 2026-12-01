@@ -812,8 +812,8 @@ function settingsSidebar(route) {
   const admin = state.member?.role === 'admin' && route !== 'account' && route !== 'profile';
   if (!admin)
     return `<aside class="sidebar settings-sidebar" aria-label="Navigation">${sectionNav(route)}</aside>`;
-  // Admin settings is a view of its own: a way back, then only the admin pages.
-  return `<aside class="sidebar settings-sidebar admin-sidebar" aria-label="Admin settings"><a class="sidelink rail-back" href="#/home">${icon('back')}<span>Back to Hoora Releases</span></a><div class="rail-label">Admin settings</div>${adminLinks()}</aside>`;
+  // Admin settings is a view of its own: only the admin pages (the logo goes back to Home).
+  return `<aside class="sidebar settings-sidebar admin-sidebar" aria-label="Admin settings"><div class="rail-label">Admin settings</div>${adminLinks()}</aside>`;
 }
 
 /** Phones and the installed app: primary destinations in a bottom tab bar. */
