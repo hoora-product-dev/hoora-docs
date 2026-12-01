@@ -2292,3 +2292,32 @@ html[data-theme] .release-editor .live-preview.markdown-body.markdown-body {
     flex: 1 1 100%;
   }
 }
+
+/* Start-up problem (offline, or the app could not start): always a way forward. */
+.startup-problem {
+  max-width: 520px;
+  margin: 12vh auto 0;
+  padding: 0 16px;
+  text-align: center;
+}
+.startup-problem > .icon svg {
+  width: 36px;
+  height: 36px;
+  color: var(--muted);
+}
+.startup-problem h1 {
+  margin: 14px 0 8px;
+  font-size: 26px;
+}
+.startup-problem p {
+  margin: 0 auto;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.startup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}

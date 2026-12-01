@@ -420,23 +420,62 @@ function memberAvatar() {
 }
 let refreshing;
 const authHeaders = (token) => (token ? { Authorization: 'Bearer ' + token } : {});
-async function getToken() {
+const SESSION_ENDED = 'Your sign-in has ended. Please sign in again.';
+const OFFLINE = 'Can’t reach Hoora Releases. Check your internet connection and try again.';
+/** The sign-in is no longer valid: only signing in again helps. */
+const sessionEnded = () => Object.assign(new Error(SESSION_ENDED), { name: 'SessionEnded' });
+/** No connection (offline, Wi-Fi waking up, DNS, timeout): trying again helps. */
+const offline = () => Object.assign(new Error(OFFLINE), { name: 'Offline' });
+const isSessionEnded = (error) => error?.name === 'SessionEnded';
+const isOffline = (error) =>
+  error?.name === 'Offline' ||
+  error?.name === 'TimeoutError' ||
+  error?.name === 'AbortError' ||
+  (error instanceof TypeError && /fetch|network|load failed/i.test(error.message || '')) ||
+  !navigator.onLine;
+/** Clears the ended sign-in so the next page drawn is the sign-in page. */
+function endSession() {
+  saveSession(null);
+  searchService.clear();
+  state.member = null;
+  state.authError = SESSION_ENDED;
+  markWorkspaceStale();
+}
+/** Takes the person to the sign-in page after their sign-in ended. */
+async function showSignIn() {
+  endSession();
+  state.dirty = false;
+  if (routeHash() !== '#/login') history.replaceState(null, '', routeUrl('#/login'));
+  await load();
+  await render();
+}
+async function getToken({ force = false } = {}) {
   if (!state.session) return config.key.startsWith('sb_publishable_') ? null : config.key;
-  if ((state.session.expires_at || 0) > Date.now() / 1000 + 60) return state.session.access_token;
+  if (!force && (state.session.expires_at || 0) > Date.now() / 1000 + 60)
+    return state.session.access_token;
+  if (!state.session.refresh_token) {
+    endSession();
+    throw sessionEnded();
+  }
   if (!refreshing)
     refreshing = (async () => {
-      const r = await fetch(config.url + '/auth/v1/token?grant_type=refresh_token', {
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-        method: 'POST',
-        headers: { apikey: config.key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: state.session.refresh_token }),
-      });
-      const d = await r.json();
-      if (!r.ok) {
-        saveSession(null);
-        searchService.clear();
-        state.member = null;
-        throw new Error('Your session expired. Please sign in again.');
+      let r;
+      try {
+        r = await fetch(config.url + '/auth/v1/token?grant_type=refresh_token', {
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT),
+          method: 'POST',
+          headers: { apikey: config.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: state.session.refresh_token }),
+        });
+      } catch {
+        // No connection: keep the sign-in, so it works again once the connection is back.
+        throw offline();
+      }
+      const d = await r.json().catch(() => null);
+      if (r.status >= 500 || r.status === 429) throw offline();
+      if (!r.ok || !d?.access_token) {
+        endSession();
+        throw sessionEnded();
       }
       saveSession({ ...d, expires_at: Date.now() / 1000 + d.expires_in });
       return d.access_token;
@@ -447,10 +486,21 @@ async function getToken() {
 const REQUEST_TIMEOUT = 20000;
 const timedOut = (error) =>
   error?.name === 'TimeoutError' || error?.name === 'AbortError'
-    ? new Error(
-        'Hoora Releases is taking too long to respond. Check your connection and try again.',
+    ? Object.assign(
+        new Error(
+          'Hoora Releases is taking too long to respond. Check your connection and try again.',
+        ),
+        { name: 'Offline' },
       )
-    : error;
+    : isOffline(error)
+      ? offline()
+      : error;
+/** An expired or rejected sign-in token (PostgREST or Supabase Auth). */
+const tokenRejected = (status, d) =>
+  status === 401 ||
+  /jwt|token.*(expired|invalid)|PGRST30[13]|invalid claim/i.test(
+    `${d?.code || ''} ${d?.message || d?.msg || ''}`,
+  );
 async function api(path, { method = 'GET', body, headers = {}, authRetry = 0 } = {}) {
   // Any change to the data means the cached workspace must be read again.
   // Read-only lookups (search, permission checks, view counts) don't change it.
@@ -483,6 +533,19 @@ async function api(path, { method = 'GET', body, headers = {}, authRetry = 0 } =
   if (!r.ok && /JWT issued at future/i.test(d?.message || d?.msg || '') && authRetry < 2) {
     await new Promise((resolve) => setTimeout(resolve, 1000 * (authRetry + 1)));
     return api(path, { method, body, headers, authRetry: authRetry + 1 });
+  }
+  if (
+    !r.ok &&
+    state.session &&
+    tokenRejected(r.status, d) &&
+    !/jwt issued at future/i.test(d?.message || '')
+  ) {
+    if (authRetry < 1) {
+      await getToken({ force: true });
+      return api(path, { method, body, headers, authRetry: authRetry + 1 });
+    }
+    endSession();
+    throw sessionEnded();
   }
   if (!r.ok && d?.code === '23505')
     throw new Error('This name, version or page URL is already in use. Choose a different one.');
@@ -662,7 +725,11 @@ async function refreshInBackground(route) {
   const before = signature();
   try {
     await refreshWorkspace();
-  } catch {
+  } catch (error) {
+    if (isSessionEnded(error)) {
+      await showSignIn().catch(() => {});
+      toast(SESSION_ENDED, true);
+    }
     return;
   }
   const busy =
@@ -1871,8 +1938,14 @@ async function appApi(path, body, { readOnly = false, timeout = 60000 } = {}) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
+  }).catch((error) => {
+    throw timedOut(error);
   });
-  const data = await r.json();
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401 && state.session) {
+    endSession();
+    throw sessionEnded();
+  }
   if (!r.ok) throw new Error(data.error || 'Unable to complete this action.');
   return data;
 }
@@ -3472,7 +3545,10 @@ window.addEventListener('hashchange', async () => {
     });
     if (stale && workspaceLoadedAt) refreshInBackground(route);
   } catch (err) {
-    toast(err.message, true);
+    if (isSessionEnded(err)) {
+      await showSignIn().catch(() => {});
+      toast(SESSION_ENDED, true);
+    } else toast(err.message, true);
   }
   window.scrollTo(0, 0);
 });
@@ -3685,6 +3761,33 @@ document.addEventListener('submit', async (event) => {
   document.querySelector('#assistant-question')?.focus();
 });
 
+/** The first load: a few quick retries for a connection that is still waking up. */
+async function startWithRetries() {
+  const waits = [0, 1500, 4000];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await load();
+      return;
+    } catch (error) {
+      if (!isOffline(error) || attempt >= waits.length - 1) throw error;
+      await new Promise((resolve) => setTimeout(resolve, waits[attempt + 1]));
+    }
+  }
+}
+/** Shown only when the app cannot start: always with a way forward. */
+function startupProblem(err) {
+  const noConnection = isOffline(err);
+  app.innerHTML =
+    header() +
+    `<main class="article startup-problem" id="main">${icon(noConnection ? 'reload' : 'lock')}<h1>${noConnection ? 'You’re offline' : 'Something went wrong'}</h1><p>${e(noConnection ? 'Hoora Releases can’t be reached right now. Check your internet connection; the page reloads by itself when you are back online.' : err.message || 'Hoora Releases could not start.')}</p><div class="startup-actions"><button class="btn dark" type="button" data-startup="retry">Try again</button>${state.session ? '<button class="btn outline" type="button" data-startup="sign-in">Sign in again</button>' : '<a class="btn outline" href="#/login">Sign in</a>'}</div></main>` +
+    footer();
+  bind();
+  app.querySelector('[data-startup="retry"]')?.addEventListener('click', () => location.reload());
+  app
+    .querySelector('[data-startup="sign-in"]')
+    ?.addEventListener('click', () => showSignIn().catch(() => location.reload()));
+  if (noConnection) window.addEventListener('online', () => location.reload(), { once: true });
+}
 try {
   await withVehicleLoader(async () => {
     await completeMicrosoftSignIn();
@@ -3692,13 +3795,16 @@ try {
       throw new Error(
         'Hoora Releases is not configured. Set the Supabase environment variables and redeploy.',
       );
-    await load();
+    try {
+      await startWithRetries();
+    } catch (error) {
+      if (!isSessionEnded(error)) throw error;
+      // The saved sign-in has ended: start signed out, on the sign-in page.
+      await showSignIn();
+      return;
+    }
     await render();
   });
 } catch (err) {
-  app.innerHTML =
-    header() +
-    `<main class="article" id="main"><h1>Let’s get connected.</h1><div class="content-error">${e(err.message)}</div><p class="small">Please refresh to try again, or contact your administrator.</p></main>` +
-    footer();
-  bind();
+  startupProblem(err);
 }
