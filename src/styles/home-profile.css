@@ -2083,9 +2083,22 @@ html[data-theme] .markdown-body.markdown-body p.prose-label {
 .entry-write-tabs .assist-format[aria-busy='true'] {
   opacity: 0.7;
 }
+.entry-write-tabs .assist-format .assist-format-avatar {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.entry-write-tabs .assist-format .assist-format-avatar svg {
+  width: 22px;
+  height: 22px;
+}
 @media (max-width: 700px) {
-  .entry-write-tabs .assist-format span {
+  .entry-write-tabs .assist-format .assist-format-label {
     display: none;
+  }
+  .entry-write-tabs .assist-format {
+    padding: 6px 8px;
   }
 }
 html[data-theme] .markdown-body.markdown-body .prose-status-warn {
@@ -2226,4 +2239,56 @@ html[data-theme] .markdown-body.markdown-body > .change-card:first-child {
 html[data-theme] .native-release-body .release-change-copy.markdown-body.markdown-body,
 html[data-theme] .release-editor .live-preview.markdown-body.markdown-body {
   max-width: none;
+}
+
+/* "Format this note first?" — a small, soft prompt before publishing. */
+.format-prompt {
+  width: min(440px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+.format-prompt::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.format-prompt-body {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.format-prompt-avatar {
+  display: inline-grid;
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.format-prompt-avatar svg {
+  width: 40px;
+  height: 40px;
+}
+.format-prompt h2 {
+  margin: 2px 0 6px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.format-prompt p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.format-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+@media (max-width: 480px) {
+  .format-prompt-actions .btn {
+    flex: 1 1 100%;
+  }
 }

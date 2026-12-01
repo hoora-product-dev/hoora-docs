@@ -1,5 +1,6 @@
 import { serverKeyHeaders } from '../server/supabase.js';
 import { formatReleaseNote } from '../server/release-format.js';
+import { jiraConfigured, jiraRequest } from '../server/jira.js';
 import { embedding as embeddingModel } from '../server/ai-index.js';
 
 export const maxDuration = 60;
@@ -478,14 +479,42 @@ async function formatRelease(req, res, body) {
       .status(403)
       .json({ error: 'Only administrators and Product Team managers can format release notes.' });
   try {
-    const markdown = await formatReleaseNote({
-      notes: String(body.notes || ''),
-      platform: String(body.platform || '').slice(0, 80),
-      version: String(body.version || '').slice(0, 30),
-      section: String(body.section || '').slice(0, 80),
-    });
-    return res.status(200).json({ markdown });
+    const result = await formatReleaseNote(
+      {
+        notes: String(body.notes || ''),
+        platform: String(body.platform || '').slice(0, 80),
+        version: String(body.version || '').slice(0, 30),
+        section: String(body.section || '').slice(0, 80),
+      },
+      { lookupTickets: jiraConfigured() ? ticketDetails : undefined },
+    );
+    return res.status(200).json(result);
   } catch (error) {
     return res.status(422).json({ error: error.message });
   }
+}
+
+/** Read-only Jira lookup of ticket titles and statuses for the release-note formatter. */
+async function ticketDetails(keys) {
+  const valid = keys.filter((key) => /^[A-Z][A-Z0-9]{1,9}-\d{1,6}$/.test(key));
+  const found = {};
+  for (let i = 0; i < valid.length; i += 50) {
+    const batch = valid.slice(i, i + 50);
+    try {
+      const result = await jiraRequest('/search/jql', {
+        jql: `key in (${batch.map((key) => `"${key}"`).join(',')})`,
+        fields: ['summary', 'status'],
+        maxResults: 100,
+      });
+      for (const issue of result.issues || [])
+        found[issue.key] = {
+          summary: issue.fields?.summary || '',
+          status: issue.fields?.status?.name || '',
+          category: issue.fields?.status?.statusCategory?.key || '',
+        };
+    } catch {
+      // A batch with an unknown key fails as a whole; those tickets keep the note's own words.
+    }
+  }
+  return found;
 }

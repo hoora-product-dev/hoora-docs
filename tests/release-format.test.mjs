@@ -132,3 +132,15 @@ test('Link lists become the change’s one Evidence line, never a change of thei
   assert.match(after, /^## HPOR – Sales Dashboard$/m);
   assert.equal(normalizeReleaseNote(after), after);
 });
+
+test('The publish prompt appears only for notes that are not in the standard format', async () => {
+  const { inStandardFormat } = await import('../public/editor/contribution.js');
+  const formatted = normalizeReleaseNote(
+    'HCUS-1 — Title\n\n- Did a thing.'.replace(/^/, '### 1. '),
+  );
+  assert.equal(inStandardFormat(formatted), true);
+  assert.equal(inStandardFormat(formatted.replace('### 1.', '### 1\\.')), true);
+  assert.equal(inStandardFormat('HCUS-1 banners done, challan same as before'), false);
+  assert.equal(inStandardFormat('### HCUS-1 — Title\n\n- Did a thing.'), false);
+  assert.equal(inStandardFormat(''), false);
+});

@@ -1,7 +1,6 @@
 import {
   createElement,
   Copy,
-  Sparkles,
   Search,
   ArrowRight,
   ArrowLeft,
@@ -122,7 +121,6 @@ const nodes = {
   panelClose: PanelLeftClose,
   panelOpen: PanelLeftOpen,
   chat: MessageCircle,
-  sparkle: Sparkles,
   chart: ChartColumn,
 };
 const cache = new Map();

@@ -8,6 +8,7 @@ import { bindSourceFiles } from './clipboard.js';
 import { publishedRoute } from '../router.js';
 import { slugify } from '../lib.js';
 import { enhanceProse } from '../ui/prose.js';
+import { assistantAvatarMarkup } from '../assistant-avatar.js';
 
 /** Section status relative to the published release snapshot. */
 export function sectionStatus(entry, published) {
@@ -17,6 +18,41 @@ export function sectionStatus(entry, published) {
   if (live && Date.parse(live.updated_at) >= Date.parse(entry.updated_at))
     return { key: 'published', label: 'Published' };
   return { key: 'ready', label: published ? 'Not published yet' : 'Ready to publish' };
+}
+
+/** A note already in the standard format: numbered changes, each with a status line. */
+export function inStandardFormat(text) {
+  const value = String(text || '');
+  const headings = value.match(/^#{3}\s+.*$/gm) || [];
+  if (!headings.length) return false;
+  // The editor may write "### 1\. Title"; both spellings count.
+  if (!headings.every((line) => /^#{3}\s+\d+\\?[.)]\s+\S/.test(line))) return false;
+  const statuses = value.match(/^\*\*Status:\*\*/gm) || [];
+  return statuses.length >= headings.length && !/^#\s/m.test(value);
+}
+
+/** A soft prompt with Hoora Assist's face: format the note first, or continue as it is. */
+function askToFormat({ action, onFormat, onContinue }) {
+  document.querySelector('.format-prompt')?.remove();
+  const dialog = document.createElement('dialog');
+  dialog.className = 'format-prompt';
+  dialog.setAttribute('aria-labelledby', 'format-prompt-title');
+  dialog.innerHTML = `<div class="format-prompt-body"><span class="assistant-inline-avatar format-prompt-avatar" aria-hidden="true">${assistantAvatarMarkup}</span><div><h2 id="format-prompt-title">Format this note first?</h2><p>This note isn't in the standard release-note format yet. Hoora Assist can number the changes and add status, ticket and evidence lines. You can check it, or undo it, before you ${action.toLowerCase()}.</p></div></div><div class="format-prompt-actions"><button type="button" class="btn outline" data-choice="continue">${action} as is</button><button type="button" class="btn primary" data-choice="format">Format with Hoora Assist</button></div>`;
+  document.body.append(dialog);
+  const close = () => {
+    dialog.close();
+    dialog.remove();
+  };
+  dialog.addEventListener('click', (event) => {
+    const choice = event.target.closest('[data-choice]')?.dataset.choice;
+    if (event.target === dialog) return close();
+    if (!choice) return;
+    close();
+    (choice === 'format' ? onFormat : onContinue)();
+  });
+  dialog.addEventListener('cancel', () => dialog.remove());
+  dialog.showModal();
+  dialog.querySelector('[data-choice="format"]').focus();
 }
 
 export function createContributionEditor({
@@ -81,7 +117,7 @@ export function createContributionEditor({
   }
 
   function writing(body, sectionName) {
-    return `<section class="editor-main entry-writing"><div class="editor-mode-tabs entry-write-tabs"><div role="tablist" aria-label="Editor view"><button type="button" role="tab" data-entry-view="visual" class="active" aria-selected="true">Write</button><button type="button" role="tab" data-entry-view="source" aria-selected="false">Markdown</button><button type="button" role="tab" data-entry-view="preview" aria-selected="false">Preview</button></div><span class="editor-upload-status" role="status"></span>${formatNote ? `<button type="button" class="btn outline assist-format" data-action="format-note" title="Rewrite this section in the standard release-note format">${icon('sparkle')}<span>Format with Hoora Assist</span></button>` : ''}</div><div class="contribution-writing" data-view="visual"><div class="source-editor">${richToolbar()}<div class="rich-canvas" data-rich-canvas></div><label class="sr-only" for="entry-body">Markdown source</label><textarea id="entry-body" name="body" class="rich-source" maxlength="100000" spellcheck="false" placeholder="Paste the complete Markdown note here…">${e(body)}</textarea></div><div id="entry-preview" class="markdown-body release-change-copy live-preview" hidden></div></div><input id="entry-attachment" type="file" hidden accept="image/png,image/jpeg,image/webp,.pdf,.txt,.md,.csv,.docx,.xlsx"><p class="error" role="alert"></p></section>`;
+    return `<section class="editor-main entry-writing"><div class="editor-mode-tabs entry-write-tabs"><div role="tablist" aria-label="Editor view"><button type="button" role="tab" data-entry-view="visual" class="active" aria-selected="true">Write</button><button type="button" role="tab" data-entry-view="source" aria-selected="false">Markdown</button><button type="button" role="tab" data-entry-view="preview" aria-selected="false">Preview</button></div><span class="editor-upload-status" role="status"></span>${formatNote ? `<button type="button" class="btn outline assist-format" data-action="format-note" title="Hoora Assist rewrites your notes in the standard release-note format"><span class="assistant-inline-avatar assist-format-avatar" aria-hidden="true">${assistantAvatarMarkup}</span><span class="assist-format-label">Format with Hoora Assist</span></button>` : ''}</div><div class="contribution-writing" data-view="visual"><div class="source-editor">${richToolbar()}<div class="rich-canvas" data-rich-canvas></div><label class="sr-only" for="entry-body">Markdown source</label><textarea id="entry-body" name="body" class="rich-source" maxlength="100000" spellcheck="false" placeholder="Paste the complete Markdown note here…">${e(body)}</textarea></div><div id="entry-preview" class="markdown-body release-change-copy live-preview" hidden></div></div><input id="entry-attachment" type="file" hidden accept="image/png,image/jpeg,image/webp,.pdf,.txt,.md,.csv,.docx,.xlsx"><p class="error" role="alert"></p></section>`;
   }
 
   function view(releaseId, sectionKey, setup = {}) {
@@ -223,8 +259,11 @@ export function createContributionEditor({
       enhanceProse(preview.parentElement);
       hydrateImages();
     };
+    let applyingFormat = false;
+    let afterFormat = () => {};
     const update = () => {
       state.dirty = true;
+      if (!applyingFormat) afterFormat();
       if (!preview.hidden) renderPreview();
     };
     loadRichEditor()
@@ -265,50 +304,82 @@ export function createContributionEditor({
     // Hoora Assist rewrites the notes into the standard format; the person reviews the result
     // and can undo it before saving.
     const formatButton = form.querySelector('[data-action="format-note"]');
+    const formatLabel = formatButton?.querySelector('.assist-format-label');
+    const formatAvatar = formatButton?.querySelector('.assist-format-avatar');
     let beforeFormat = null;
-    const setNote = (value) => {
-      source.value = value;
-      mounted?.setMarkdown(value);
-      update();
-      if (!preview.hidden) renderPreview();
+    const setLabel = (text) => {
+      if (formatLabel) formatLabel.textContent = text;
     };
+    // Any edit after formatting keeps the edit: Undo is offered only until the next change.
+    afterFormat = () => {
+      if (beforeFormat === null) return;
+      beforeFormat = null;
+      setLabel('Format with Hoora Assist');
+    };
+    const setNote = (value) => {
+      applyingFormat = true;
+      try {
+        mounted?.setMarkdown(value);
+        // The editor may re-encode characters (& as &amp;); the Markdown keeps the clean text.
+        source.value = value;
+        update();
+      } finally {
+        applyingFormat = false;
+      }
+    };
+    const chosen = (field) =>
+      field?.value ? field.selectedOptions?.[0]?.textContent?.trim() || '' : '';
     formatButton?.addEventListener('click', async () => {
-      const label = formatButton.querySelector('span:last-child');
       if (beforeFormat !== null) {
         setNote(beforeFormat);
         beforeFormat = null;
-        label.textContent = 'Format with Hoora Assist';
+        setLabel('Format with Hoora Assist');
+        toast('Your original notes are back.');
         return;
       }
-      const notes =
-        layout.dataset.view === 'visual' && mounted ? mounted.getMarkdown() : source.value;
+      const notes = (
+        layout.dataset.view === 'visual' && mounted ? mounted.getMarkdown() : source.value
+      ).trim();
+      if (notes.length < 20) {
+        toast('Write or paste the release details first, then format them.', true);
+        (layout.dataset.view === 'visual' ? mounted : source)?.focus?.();
+        return;
+      }
       const release = state.releases.find((item) => item.id === form.dataset.releaseId);
-      const projectField = form.querySelector('#release-project'),
-        sectionField = form.querySelector('#entry-vertical');
       const platform =
         state.projects.find((item) => item.id === release?.project_id)?.name ||
-        projectField?.selectedOptions?.[0]?.textContent ||
-        '';
+        chosen(form.querySelector('#release-project'));
       formatButton.disabled = true;
       formatButton.setAttribute('aria-busy', 'true');
-      label.textContent = 'Formatting…';
+      formatAvatar?.classList.add('thinking-avatar');
+      setLabel('Formatting…');
       try {
-        const { markdown: formatted } = await formatNote({
+        const result = await formatNote({
           notes,
           platform,
-          version: release?.version || form.querySelector('#release-version')?.value || '',
-          section: sectionField?.selectedOptions?.[0]?.textContent || form.dataset.section || '',
+          version: release?.version || form.querySelector('#release-version')?.value.trim() || '',
+          section: chosen(form.querySelector('#entry-vertical')) || '',
         });
+        if (!form.isConnected) return;
         beforeFormat = notes;
-        setNote(formatted);
-        label.textContent = 'Undo formatting';
-        toast('Formatted by Hoora Assist. Check it, then save.');
+        setNote(result.markdown);
+        setLabel('Undo formatting');
+        const count = result.changes
+          ? `${result.changes} change${result.changes === 1 ? '' : 's'}`
+          : 'your notes';
+        toast(
+          result.warnings?.length
+            ? `Formatted ${count}. Please check: ${result.warnings.join(' ')}`
+            : `Formatted ${count}. Check it, then save.`,
+          Boolean(result.warnings?.length),
+        );
       } catch (error) {
-        label.textContent = 'Format with Hoora Assist';
+        setLabel('Format with Hoora Assist');
         toast(error.message, true);
       } finally {
         formatButton.disabled = false;
         formatButton.removeAttribute('aria-busy');
+        formatAvatar?.classList.remove('thinking-avatar');
       }
     });
     bindSourceFiles({
@@ -330,6 +401,7 @@ export function createContributionEditor({
       event.target.value = '';
     });
     let saving = false;
+    let publishAsIs = false;
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (saving) return;
@@ -342,6 +414,24 @@ export function createContributionEditor({
       if (layout.dataset.view === 'source') mounted?.setMarkdown(source.value);
       if (!source.value.trim()) {
         error.textContent = 'Paste the release note before saving.';
+        return;
+      }
+      // Publishing a note that is not in the standard format: offer Hoora Assist first.
+      if (
+        intent !== 'draft' &&
+        formatButton &&
+        !publishAsIs &&
+        beforeFormat === null &&
+        !inStandardFormat(source.value)
+      ) {
+        askToFormat({
+          action: intent === 'publish' ? 'Publish' : 'Submit',
+          onFormat: () => formatButton.click(),
+          onContinue: () => {
+            publishAsIs = true;
+            form.requestSubmit(event.submitter);
+          },
+        });
         return;
       }
       saving = true;
