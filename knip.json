@@ -16,7 +16,7 @@
     "scripts/**/*.{mjs,cjs}",
     "tests/**/*.{mjs,js}"
   ],
-  "ignoreDependencies": ["@fontsource-variable/geist"],
+  "ignoreDependencies": ["@fontsource-variable/geist", "github-markdown-css"],
   "ignoreExportsUsedInFile": true,
   "ignoreUnresolved": [
     "./config.js",
