@@ -711,3 +711,41 @@ body .home-list.wide > div {
     scrollbar-width: thin;
   }
 }
+@media (min-width: 901px) {
+  /* You sit flush on the sidebar's bottom edge: no strip below where the list shows through. */
+  .has-rail .sidebar:has(.rail-footer) {
+    padding-bottom: 0;
+  }
+  .has-rail .sidebar .rail-footer {
+    padding-bottom: 12px;
+  }
+  /* A quiet focus ring inside the card, for keyboard use only. */
+  .rail-footer .account-menu > summary:focus {
+    outline: none;
+  }
+  .rail-footer .account-menu > summary:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ink) 35%, transparent);
+    outline-offset: -2px;
+  }
+}
+@media (min-width: 901px) {
+  /* Like the bottom, the top stays put: the logo and Search stay while the list scrolls. */
+  .has-rail .sidebar > .rail-brand {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--surface);
+  }
+  .has-rail .sidebar > .rail-search {
+    position: sticky;
+    top: var(--header);
+    z-index: 3;
+    margin-top: 0;
+    box-shadow:
+      0 -4px 0 var(--surface),
+      0 8px 0 var(--surface);
+  }
+  .has-rail .sidebar .rail-footer {
+    z-index: 3;
+  }
+}
