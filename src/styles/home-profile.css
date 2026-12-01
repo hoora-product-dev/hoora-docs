@@ -1322,3 +1322,77 @@ body .home .home-hero .home-search {
     padding-top: 18px;
   }
 }
+
+/*
+ * Every main page opens with the same header banner as Home: a rounded card with a soft brand
+ * glow holding the title, its actions, one line about the page, and the search and filters.
+ */
+.page-hero,
+.home-hero {
+  position: relative;
+  padding: 28px 32px 30px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      120% 140% at 100% 0%,
+      color-mix(in srgb, #ff3b30 16%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      90% 120% at 0% 100%,
+      color-mix(in srgb, #ff3b30 7%, transparent),
+      transparent 60%
+    ),
+    var(--surface);
+}
+.page-hero {
+  margin-bottom: 28px;
+}
+.page-hero > .reader-heading,
+.page-hero > .view-heading {
+  margin: 0;
+  align-items: flex-start;
+}
+.page-hero h1 {
+  margin: 0;
+  font-size: clamp(28px, 3.2vw, 38px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.page-hero-line {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+body .page-hero > .library-tools,
+body .page-hero > .list-toolbar {
+  margin: 22px 0 0;
+}
+.page-hero .library-tools .search,
+.page-hero .filter-menu > summary {
+  background: var(--bg, var(--surface));
+}
+@media (max-width: 900px) {
+  .page-hero {
+    padding: 22px 18px;
+    border-radius: 16px;
+  }
+}
+
+/*
+ * The end of every page lines up with the content: the divider spans exactly the content
+ * width, and the two cards share it equally.
+ */
+body .page-end {
+  justify-content: stretch;
+}
+body .page-end > .install-nudge,
+body .page-end > .maker-credit {
+  max-width: none;
+}
+body .home > .page-end {
+  width: calc(100% - 2 * var(--page-gutter));
+  max-width: calc(1040px - 2 * var(--page-gutter));
+  padding-inline: 0;
+}

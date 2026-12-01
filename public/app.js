@@ -1043,7 +1043,7 @@ function workspace() {
       : state.team
         ? state.teams.find((t) => t.id === state.team)?.name
         : names[state.kind]) || 'Library';
-  return `<div class="layout">${sidebar(true)}<main id="main" class="library-content"><div class="view-heading library-heading"><div><h1>Library</h1></div>${levels.canCreate() ? `<div class="toolbar-actions"><a class="btn dark" href="#/new" aria-label="New document">${icon('plus')}<span>New<span class="wide-only"> document</span></span></a>${editorMenu(icon, `<button type="button" data-action="quick-asset">${icon('link')}<span>Add link or PDF</span></button><button type="button" data-action="import-document">${icon('upload')}<span>Import a file</span></button>`)}</div>` : ''}</div><div class="library-tools"><label class="search compact">${icon('search')}<input id="workspace-search" type="search" placeholder="Search this collection…" aria-label="Search workspace" value="${e(state.query)}"></label>${libraryFilters(true)}</div><div class="document-table"><div id="document-list">${
+  return `<div class="layout">${sidebar(true)}<main id="main" class="library-content"><section class="page-hero"><div class="view-heading library-heading"><div><h1>Library</h1></div>${levels.canCreate() ? `<div class="toolbar-actions"><a class="btn dark" href="#/new" aria-label="New document">${icon('plus')}<span>New<span class="wide-only"> document</span></span></a>${editorMenu(icon, `<button type="button" data-action="quick-asset">${icon('link')}<span>Add link or PDF</span></button><button type="button" data-action="import-document">${icon('upload')}<span>Import a file</span></button>`)}</div>` : ''}</div><p class="page-hero-line">SOPs and documents for Hoora teams, all in one place.</p><div class="library-tools"><label class="search compact">${icon('search')}<input id="workspace-search" type="search" placeholder="Search this collection…" aria-label="Search workspace" value="${e(state.query)}"></label>${libraryFilters(true)}</div></section><div class="document-table"><div id="document-list">${
     pageSlice(pages)
       .map((p) => row(p, true))
       .join('') || empty('No documents here yet', 'Create a document or choose another collection.')
@@ -2761,7 +2761,7 @@ function releaseTimeline() {
         )
         .join('')}</section>`
     : '';
-  return `<div class="layout release-layout timeline-layout">${rail}<main id="main" class="release-reader timeline-reader"><div class="reader-heading"><div><h1>Release notes</h1></div><div class="toolbar-actions">${state.member && (state.canUpcoming || canManageReleases(state.member?.role)) ? `<a class="btn outline" href="#/upcoming">${icon('clock')}Upcoming</a>` : ''}${canStart ? `<button class="btn dark" data-action="new-release">${icon('plus')}New release</button>` : ''}</div></div>${releaseFilters(current?.id || '')}${work}<div class="timeline-list">${releaseListMarkup(records)}</div>${pager(records.length, (n) => (current ? `#/releases?project=${encodeURIComponent(current.slug || slugify(current.name))}&page=${n}` : `#/releases?page=${n}`))}</main></div>`;
+  return `<div class="layout release-layout timeline-layout">${rail}<main id="main" class="release-reader timeline-reader"><section class="page-hero"><div class="reader-heading"><div><h1>Release notes</h1></div><div class="toolbar-actions">${state.member && (state.canUpcoming || canManageReleases(state.member?.role)) ? `<a class="btn outline" href="#/upcoming">${icon('clock')}Upcoming</a>` : ''}${canStart ? `<button class="btn dark" data-action="new-release">${icon('plus')}New release</button>` : ''}</div></div><p class="page-hero-line">Every published release across Hoora's platforms, newest first.</p>${releaseFilters(current?.id || '')}</section>${work}<div class="timeline-list">${releaseListMarkup(records)}</div>${pager(records.length, (n) => (current ? `#/releases?project=${encodeURIComponent(current.slug || slugify(current.name))}&page=${n}` : `#/releases?page=${n}`))}</main></div>`;
 }
 
 function updateReleaseSectionTabs() {
@@ -2897,7 +2897,7 @@ function publicView() {
   const title = state.team
     ? state.teams.find((t) => t.id === state.team)?.name
     : names[state.kind] || 'Library';
-  return `<div class="layout">${sidebar(false)}<main id="main" class="library-content"><div class="view-heading"><div><h1>Library</h1></div></div><div class="library-tools"><label class="search compact"><span class="sr-only">Search documents</span>${icon('search')}<input id="public-search" type="search" value="${e(state.query)}" placeholder="Search documents…"></label>${libraryFilters(false)}</div><div id="document-list" class="document-table">${
+  return `<div class="layout">${sidebar(false)}<main id="main" class="library-content"><section class="page-hero"><div class="view-heading"><div><h1>Library</h1></div></div><p class="page-hero-line">SOPs and documents for Hoora teams, all in one place.</p><div class="library-tools"><label class="search compact"><span class="sr-only">Search documents</span>${icon('search')}<input id="public-search" type="search" value="${e(state.query)}" placeholder="Search documents…"></label>${libraryFilters(false)}</div></section><div id="document-list" class="document-table">${
     pageSlice(docs)
       .map((p) => row(p))
       .join('') || empty('Nothing here yet', 'Documents shared with you will appear here.')
