@@ -158,18 +158,23 @@ test('Ticket details are queried inside the saved filter and reject tickets outs
 test('Ticket list exposes only projected fields and never descriptions, tokens or allowlists', async () => {
   const original = globalThis.fetch;
   try {
-    stub({}, 'viewer@hoora.me', [
-      {
-        key: 'HCUS-1914',
-        fields: {
-          summary: 'Booking update',
-          description: 'private-full-description',
-          status: { name: 'In progress' },
-          [VERTICAL_FIELD]: [{ id: '10519', value: 'Autocare' }],
-          [OWNER_FIELD]: { accountId: 'owner-1', displayName: 'Owner' },
+    stub(
+      {},
+      'viewer@hoora.me',
+      [
+        {
+          key: 'HCUS-1914',
+          fields: {
+            summary: 'Booking update',
+            description: 'private-full-description',
+            status: { name: 'In progress' },
+            [VERTICAL_FIELD]: [{ id: '10519', value: 'Autocare' }],
+            [OWNER_FIELD]: { accountId: 'owner-1', displayName: 'Owner' },
+          },
         },
-      },
-    ], true);
+      ],
+      true,
+    );
     const res = response();
     await handler(
       {

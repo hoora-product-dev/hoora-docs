@@ -65,23 +65,33 @@ export default async function handler(req, res) {
       action = body.action || 'list';
     if (!['list', 'tickets', 'ticket', 'save', 'delete', 'connection'].includes(action))
       throw failure('Invalid action.');
-    const canManage = admin || Boolean(await call('/rest/v1/rpc/docs_can_manage_upcoming', {
-      method: 'POST',
-      body: JSON.stringify({ member: user.id }),
-    }));
+    const canManage =
+      admin ||
+      Boolean(
+        await call('/rest/v1/rpc/docs_can_manage_upcoming', {
+          method: 'POST',
+          body: JSON.stringify({ member: user.id }),
+        }),
+      );
     if (['save', 'delete', 'connection'].includes(action) && !canManage)
       throw failure('Upcoming-release management access required.', 403);
     if (action === 'connection') return res.status(200).json({ configured: jiraConfigured() });
-    const upcomingAllowed = admin || Boolean(await call('/rest/v1/rpc/docs_can_upcoming', {
-      method: 'POST',
-      body: JSON.stringify({ member: user.id }),
-    }));
+    const upcomingAllowed =
+      admin ||
+      Boolean(
+        await call('/rest/v1/rpc/docs_can_upcoming', {
+          method: 'POST',
+          body: JSON.stringify({ member: user.id }),
+        }),
+      );
     if (action === 'list') {
       const rows = await call(
         '/rest/v1/docs_upcoming_releases?select=*&order=release_date.asc.nullslast,created_at.desc',
       );
       return res.status(200).json({
-        releases: rows.filter((r) => canViewRelease(r, member, upcomingAllowed)).map((r) => publicRecord(r, admin, canManage)),
+        releases: rows
+          .filter((r) => canViewRelease(r, member, upcomingAllowed))
+          .map((r) => publicRecord(r, admin, canManage)),
         ...(canManage ? { configured: jiraConfigured(), canManage: true } : {}),
       });
     }

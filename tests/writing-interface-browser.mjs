@@ -26,7 +26,9 @@ try {
       await page.getByRole('button', { name: 'Continue with email', exact: true }).click();
       await page.getByLabel('Work email', { exact: true }).waitFor();
       assert.equal(
-        await page.getByRole('heading', { name: 'Continue to Hoora Releases', exact: true }).count(),
+        await page
+          .getByRole('heading', { name: 'Continue to Hoora Releases', exact: true })
+          .count(),
         1,
       );
       assert.equal(await page.locator('.login-back').count(), 0);

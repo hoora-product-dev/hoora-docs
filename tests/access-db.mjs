@@ -411,8 +411,9 @@ try {
   ok(await level(teamSop, 'outsider'), 1, 'sharing without a level gives View');
   ok(await level(teamSop, 'viewerA'), 0, 'restricted documents hide from the owner team');
   ok(
-    await as(people.viewerA, async () =>
-      (await client.query('select public.docs_members_last_active()')).rowCount,
+    await as(
+      people.viewerA,
+      async () => (await client.query('select public.docs_members_last_active()')).rowCount,
     ).catch((error) => error.message),
     'Administrator access required',
     'last-active times are for administrators',
