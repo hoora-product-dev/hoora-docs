@@ -118,7 +118,7 @@ const sentences = (text) =>
  * Running it again on its own output changes nothing.
  */
 export function normalizeReleaseNote(markdown, tickets = {}) {
-  const lines = String(markdown || '')
+  const lines = repairPastedMarkdown(markdown)
     .replace(/\r\n?/g, '\n')
     .replace(/&amp;/g, '&')
     .split('\n');
@@ -380,8 +380,21 @@ const keysIn = (text) => [...new Set(String(text).match(KEYS) || [])];
 const imagesIn = (text) => String(text).match(/!\[[^\]]*\]\([^)]+\)/g) || [];
 
 /** Text pasted from a web page, email or Word arrives as HTML or with odd bullets. */
+/**
+ * Markdown that was pasted into the visual editor as text comes back escaped:
+ * "**### 1. Title**", "\[Open in Jira\]([<u>https://…</u>](https://…))". This puts it back.
+ */
+export function repairPastedMarkdown(text) {
+  return String(text || '')
+    .replace(/\[<u>([^<]*)<\/u>\]\(([^)\s]*)\)/g, '$2')
+    .replace(/<\/?u>/g, '')
+    .replace(/\\([[\]#])/g, '$1')
+    .replace(/^[ \t]*\*\*[ \t]*(#{1,6}[ \t]+.*?)[ \t]*\*\*[ \t]*$/gm, '$1')
+    .replace(/^\\-\s/gm, '- ');
+}
+
 export function plainNotes(text) {
-  let value = String(text || '').replace(/\r\n?/g, '\n');
+  let value = repairPastedMarkdown(String(text || '').replace(/\r\n?/g, '\n'));
   if (/<\/?(p|li|ul|ol|div|br|h[1-6]|span|strong|b|a)\b/i.test(value))
     value = value
       .replace(/<br\s*\/?>/gi, '\n')

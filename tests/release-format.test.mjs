@@ -144,3 +144,29 @@ test('The publish prompt appears only for notes that are not in the standard for
   assert.equal(inStandardFormat('### HCUS-1 — Title\n\n- Did a thing.'), false);
   assert.equal(inStandardFormat(''), false);
 });
+
+test('Markdown pasted into the visual editor as text is repaired, then formatted', () => {
+  const broken = [
+    '**## ✅ Released**',
+    '',
+    '**### 1. HCUS-1816 — Headlight Replacement**',
+    '',
+    '**Status:** Done · **Ticket:** \[Open in Jira\]([<u>https://hooratechteam.atlassian.net/browse/HCUS-1816</u>](https://hooratechteam.atlassian.net/browse/HCUS-1816))',
+    '',
+    '- Added the bottom sheet.',
+    '',
+    '**Figma**',
+    '',
+    '- \[Open design\]([<u>https://figma.com/a</u>](https://figma.com/a))',
+    '',
+    '### 2. HCUS-1931 — Job Card PDF',
+    '',
+    '- Added the download.',
+  ].join('\n');
+  const after = normalizeReleaseNote(broken);
+  assert.equal((after.match(/^### \d+\. /gm) || []).length, 2);
+  assert.match(after, /^### 1\. HCUS-1816 — Headlight Replacement$/m);
+  assert.match(after, /^\*\*Evidence:\*\* \[Figma\]\(https:\/\/figma\.com\/a\)$/m);
+  for (const leftover of ['\\[', '<u>', '**#', 'Released'])
+    assert.ok(!after.includes(leftover), leftover);
+});

@@ -145,6 +145,21 @@ export function mountRichEditor({ root, textarea, onChange, resolveImage, onUplo
               .run();
           return true;
         }
+        // Markdown pasted as text (from a .md file, an editor, Hoora Assist or chat): insert it
+        // as real headings, lists and links, never as literal "##", "**" and "[…](…)".
+        const lines = text.split('\n');
+        const markdownLines = lines.filter((line) =>
+          /^\s{0,3}(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s|\*\*[^*]+\*\*)|\[[^\]]+\]\([^)]+\)/.test(line),
+        ).length;
+        if (
+          text.includes('\n') &&
+          markdownLines >= 2 &&
+          (/^\s{0,3}#{1,6}\s/m.test(text) || /\[[^\]]+\]\([^)]+\)/.test(text))
+        ) {
+          event.preventDefault();
+          editor.chain().focus().insertContent(text, { contentType: 'markdown' }).run();
+          return true;
+        }
         return false;
       },
       handleDrop(view, event, _slice, moved) {
