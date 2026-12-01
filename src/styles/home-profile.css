@@ -749,3 +749,12 @@ body .home-list.wide > div {
     z-index: 3;
   }
 }
+@media (min-width: 901px) {
+  /* Collapsed sidebar: just the section icons; their links return when it opens on hover. */
+  .rail-collapsed .sidebar:not(:hover) .rail-section,
+  .rail-collapsed .sidebar:not(:hover) .section-toggle,
+  body.rail-collapsed.rail-hover-suppressed .sidebar .rail-section,
+  body.rail-collapsed.rail-hover-suppressed .sidebar .section-toggle {
+    display: none;
+  }
+}

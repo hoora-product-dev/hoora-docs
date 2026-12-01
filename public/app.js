@@ -875,7 +875,7 @@ function libraryLinks(workspace = false) {
     .filter((t) => t.key !== 'release')
     .map(
       (t) =>
-        `<a class="sidelink ${here && state.kind === t.key ? 'active' : ''}" href="${base}?kind=${t.key}">${toneIcon(t.icon, t.color)}<span>${e(t.name)}</span><small>${count(t.key)}</small></a>`,
+        `<a class="sidelink ${here && state.kind === t.key ? 'active' : ''}" href="${base}?kind=${t.key}">${toneIcon(t.icon, t.color)}<span>${e(t.name)}</span>${count(t.key) ? `<small>${count(t.key)}</small>` : ''}</a>`,
     )
     .join('');
   const folders = folderLinks();
@@ -886,7 +886,7 @@ function libraryLinks(workspace = false) {
         `<a class="sidelink ${here && state.team === t.id ? 'active' : ''}" href="${base}?team=${e(t.slug)}">${icon('users')}<span>${e(t.name)}</span></a>`,
     )
     .join('');
-  return `<a class="sidelink ${here && !state.kind && !state.folder && !state.team ? 'active' : ''}" href="${base}">${icon('grid')}<span>All</span><small>${docs.length}</small></a>${collections}${teamLinks ? `<div class="rail-label">Teams</div>${teamLinks}` : ''}${folders ? `<div class="rail-label">Folders</div>${folders}` : ''}${workspace && canEdit(role) ? `<a class="sidelink my-contributions" href="#/contributions">${icon('edit')}<span>My contributions</span></a>` : ''}`;
+  return `<a class="sidelink ${here && !state.kind && !state.folder && !state.team ? 'active' : ''}" href="${base}">${icon('grid')}<span>All</span>${docs.length ? `<small>${docs.length}</small>` : ''}</a>${collections}${teamLinks ? `<div class="rail-label">Teams</div>${teamLinks}` : ''}${folders ? `<div class="rail-label">Folders</div>${folders}` : ''}`;
 }
 function sidebar(workspace = false) {
   return `<aside class="sidebar library-sidebar" aria-label="Navigation">${sectionNav('library', { library: libraryLinks(workspace) })}</aside>`;
