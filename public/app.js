@@ -24,7 +24,7 @@ import { homePage } from './pages/home.js';
 import { bindSourceFiles } from './editor/clipboard.js';
 import { createLoading } from './ui/loading.js';
 import { rollingHint } from './ui/search-hint.js';
-import { enhanceProse, releaseToc } from './ui/prose.js';
+import { enhanceProse } from './ui/prose.js';
 import {
   escapeHtml as e,
   slugify,
@@ -2236,7 +2236,6 @@ document.addEventListener('click', (ev) => {
 function bind() {
   // Reading pages: changes as cards, status chips, scrollable tables.
   enhanceProse(app);
-  releaseToc(app);
   bindReleaseDetails();
   bindSearchPage({ state, service: searchService, e, names });
   // Home search: "Search for" then, typed out: SOPs, each platform, and latest versions.

@@ -30,7 +30,7 @@ export const RELEASE_NOTE_FORMAT = `## Area name (optional, only to group relate
 - …`;
 
 const STATUS_HEADING =
-  /^[^a-z0-9]*(released|shipped|done|completed|in progress|work in progress|planned|upcoming|blocked|known issues)\s*$/i;
+  /^[^a-z0-9]*(released|shipped|done|completed|in progress|work in progress|planned|upcoming|blocked|carried forward|known issues)\s*$/i;
 const clean = (text) =>
   String(text || '')
     .replace(/\s+/g, ' ')
@@ -98,6 +98,17 @@ export function normalizeReleaseNote(markdown, tickets = {}) {
   let groupStatus = '';
   let skipping = false; // inside a dropped "Contributors" footer
   let introLabel = '';
+  let collecting = ''; // inside a list of links under "Evidence", "References" or "Figma"
+  const LINK_LABEL =
+    /^(evidence|references|evidence\s*\/\s*references|figma|design|links|proof)\b[^a-z]*$/i;
+  const addLinks = (text, label) => {
+    for (const [, name, url] of text.matchAll(/\[([^\]]+)\]\(([^)\s]+)\)/g)) {
+      if (current.links.some((link) => link.url === url)) continue;
+      let title = clean(name);
+      if (/figma|design/i.test(label) && !/figma/i.test(title)) title = 'Figma';
+      current.links.push({ title, url });
+    }
+  };
   const push = (line) => {
     if (current) current.body.push(line);
     else intro.push(line);
@@ -109,7 +120,20 @@ export function normalizeReleaseNote(markdown, tickets = {}) {
       const level = heading[1].length,
         text = clean(heading[2]);
       skipping = false;
-      if (level === 1) continue; // the note's own title; the page shows it
+      collecting = '';
+      if (current && level >= 3 && LINK_LABEL.test(text)) {
+        collecting = text;
+        continue;
+      }
+      // The note's own title ("Release Notes – 5.12.0"); the page shows it. Other top
+      // headings are areas.
+      if (level === 1 && /release|sprint|notes/i.test(text)) continue;
+      if (level === 1) {
+        blocks.push({ type: 'group', title: text });
+        groupStatus = ''; // a new area starts without a status group
+        current = null;
+        continue;
+      }
       if (/^contributors$/i.test(text)) {
         skipping = true;
         continue;
@@ -136,15 +160,30 @@ export function normalizeReleaseNote(markdown, tickets = {}) {
       }
       if (level === 2 && !KEY.test(text) && !/^\d+[.)]/.test(text)) {
         blocks.push({ type: 'group', title: text });
+        groupStatus = ''; // a new area starts without a status group
         current = null;
         continue;
       }
       const { key, title } = parseChangeHeading(text);
-      current = { type: 'change', key, title, status: '', group: groupStatus, body: [] };
+      current = { type: 'change', key, title, status: '', group: groupStatus, body: [], links: [] };
       blocks.push(current);
       continue;
     }
     if (skipping) continue;
+    if (collecting && current) {
+      if (!line.trim()) continue;
+      if (/^\s*[-*]\s+\[[^\]]+\]\([^)]+\)\s*$/.test(line)) {
+        addLinks(line, collecting);
+        continue;
+      }
+      collecting = '';
+    }
+    const label = line.match(/^\s*\*\*([^*]+?)\s*:?\s*\*\*\s*:?\s*(.*)$/);
+    if (current && label && LINK_LABEL.test(clean(label[1]))) {
+      if (label[2].trim()) addLinks(label[2], label[1]);
+      else collecting = label[1];
+      continue;
+    }
     if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) continue; // dividers
     if (/^\s*[*_]?sprint\b.*[*_]?\s*$/i.test(line) && !current) continue; // "*Sprint 5.13.0 · …*"
     if (/^\s*©/.test(line)) continue;
@@ -164,6 +203,7 @@ export function normalizeReleaseNote(markdown, tickets = {}) {
         status: statusWord(status),
         group: groupStatus,
         body: ['**What changed**', '', ...sentences(text).map((s) => '- ' + s)],
+        links: [],
       };
       blocks.push(current);
       current = null; // following lines are separate paragraphs
@@ -174,10 +214,6 @@ export function normalizeReleaseNote(markdown, tickets = {}) {
     if (meta && current) {
       const [value] = meta[1].split(/\s*·\s*/);
       current.status = statusWord(value);
-      continue;
-    }
-    if (current && /^\s*\*\*(evidence|references|evidence \/ references)\s*:?\*\*:?/i.test(line)) {
-      push(line.replace(/^\s*\*\*[^*]+\*\*:?/, '**Evidence:**'));
       continue;
     }
     push(line);
@@ -213,6 +249,24 @@ export function normalizeReleaseNote(markdown, tickets = {}) {
     if (!labelled && firstContent >= 0 && !/^\s*\*\*evidence:?\*\*/i.test(body[firstContent]))
       body.splice(firstContent, 0, '**What changed**', '');
     if (body.length) out.push(...body, '');
+    if (block.links.length) {
+      // Two links with the same name ("Figma", "Figma") read as "Figma 1", "Figma 2".
+      const base = (title) => title.replace(/\s+\d+$/, '');
+      const counts = {};
+      for (const link of block.links)
+        counts[base(link.title)] = (counts[base(link.title)] || 0) + 1;
+      const seen = {};
+      const names = block.links.map((link) => {
+        const name = base(link.title);
+        if (counts[name] < 2) return link.title;
+        seen[name] = (seen[name] || 0) + 1;
+        return `${name} ${seen[name]}`;
+      });
+      out.push(
+        '**Evidence:** ' + block.links.map((link, i) => `[${names[i]}](${link.url})`).join(' · '),
+        '',
+      );
+    }
   }
   // Groups left without changes (e.g. a trailing area heading) are dropped.
   const text = out

@@ -98,3 +98,37 @@ test('Only a model answer with changes is accepted', () => {
   assert.equal(cleanMarkdown('Sorry, I cannot help.'), null);
   assert.equal(cleanMarkdown('```markdown\n### 1. A\n```'), '### 1. A');
 });
+
+test('Link lists become the change’s one Evidence line, never a change of their own', () => {
+  const after = normalizeReleaseNote(`## ⏭️ Carried Forward
+
+### 1. HCUS-5 — Callback
+
+- Added callback.
+
+**Figma**
+
+- [Open design](https://figma.com/a)
+- [Open design](https://figma.com/b)
+
+### Evidence / References
+
+- [Proof 1](https://example.com/p)
+
+---
+
+# HPOR – Sales Dashboard
+
+### 2. HPOR-9 — Leads
+
+- Leads.`);
+  assert.equal((after.match(/^### /gm) || []).length, 2);
+  assert.match(after, /HCUS-5 — Callback\n\n\*\*Status:\*\* Carried forward/i);
+  assert.match(after, /HPOR-9 — Leads\n\n\*\*Status:\*\* Done/);
+  assert.match(
+    after,
+    /^\*\*Evidence:\*\* \[Figma 1\]\(https:\/\/figma\.com\/a\) · \[Figma 2\]\(https:\/\/figma\.com\/b\) · \[Proof 1\]\(https:\/\/example\.com\/p\)$/m,
+  );
+  assert.match(after, /^## HPOR – Sales Dashboard$/m);
+  assert.equal(normalizeReleaseNote(after), after);
+});

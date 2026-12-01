@@ -2097,80 +2097,6 @@ html[data-theme] .markdown-body.markdown-body .prose-status-bad {
   color: var(--status-bad);
 }
 
-/* Release page layout: one reading column; on wide screens an "On this page" list beside it. */
-html[data-theme] .native-release-body {
-  display: grid;
-  grid-template-columns: minmax(0, 780px);
-  column-gap: 56px;
-  align-items: start;
-}
-html[data-theme] .native-release-body > * {
-  grid-column: 1;
-  min-width: 0;
-}
-.release-toc {
-  display: none;
-}
-@media (min-width: 1280px) {
-  html[data-theme] .native-release-body {
-    grid-template-columns: minmax(0, 780px) minmax(200px, 1fr);
-  }
-  html[data-theme] .native-release-body > .release-toc {
-    display: block;
-    grid-column: 2;
-    grid-row: 1 / span 40;
-    position: sticky;
-    top: 76px;
-    max-height: calc(100vh - 100px);
-    overflow-y: auto;
-    padding: 4px 4px 16px 16px;
-    border-left: 1px solid var(--line);
-    scrollbar-width: thin;
-  }
-}
-.release-toc-heading {
-  margin: 0 0 10px;
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 650;
-}
-.release-toc-group {
-  margin: 14px 0 4px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-.release-toc ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.release-toc button {
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12.5px;
-  line-height: 1.4;
-  text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.release-toc button:hover {
-  color: var(--ink);
-}
-.release-toc button.active {
-  color: var(--ink);
-  font-weight: 600;
-}
 html[data-theme] .markdown-body.markdown-body .change-card {
   scroll-margin-top: 120px;
 }
@@ -2200,9 +2126,6 @@ html[data-theme] .markdown-body.markdown-body .note-footer > :first-child {
 html[data-theme] .markdown-body.markdown-body .note-footer > :first-child::after {
   content: ':';
 }
-html[data-theme] .native-release-body > .release-toc + .release-section {
-  margin-top: 4px;
-}
 @media (max-width: 700px) {
   html[data-theme] .markdown-body.markdown-body .change-title {
     flex-basis: 100%;
@@ -2221,7 +2144,6 @@ html[data-theme] .native-release-body .release-section {
   background: var(--surface);
   overflow: clip;
 }
-html[data-theme] .native-release-body > .release-toc + .release-section,
 html[data-theme] .native-release-body .release-section:first-child {
   margin-top: 4px;
 }
@@ -2299,4 +2221,9 @@ html[data-theme] .markdown-body.markdown-body > h3.change-group:first-child {
 }
 html[data-theme] .markdown-body.markdown-body > .change-card:first-child {
   padding-top: 6px;
+}
+/* Release sections fill the page width; the text fills its box. */
+html[data-theme] .native-release-body .release-change-copy.markdown-body.markdown-body,
+html[data-theme] .release-editor .live-preview.markdown-body.markdown-body {
+  max-width: none;
 }
