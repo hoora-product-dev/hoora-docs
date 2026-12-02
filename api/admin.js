@@ -53,12 +53,11 @@ export default async function handler(req, res) {
         .toLowerCase();
       if (
         !/^[^\s@]+@hoora\.me$/.test(b.email || '') ||
-        (b.password || '').length < 12 ||
+        (b.password || '').length < 8 ||
         !allowedRoles.includes(b.role)
       )
         return res.status(400).json({
-          error:
-            'Enter a Hoora work email, a password of at least 12 characters, and a valid role.',
+          error: 'Enter a Hoora work email, a password of at least 8 characters, and a valid role.',
         });
       const user = await call('/auth/v1/admin/users', {
         method: 'POST',
@@ -115,8 +114,8 @@ export default async function handler(req, res) {
           body: JSON.stringify({ member: b.id }),
         });
     } else if (b.action === 'password') {
-      if ((b.password || '').length < 12)
-        return res.status(400).json({ error: 'Use at least 12 characters.' });
+      if ((b.password || '').length < 8)
+        return res.status(400).json({ error: 'Use at least 8 characters.' });
       await call(`/auth/v1/admin/users/${b.id}`, {
         method: 'PUT',
         body: JSON.stringify({ password: b.password }),

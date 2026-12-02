@@ -13,11 +13,11 @@ export default async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     if (
       typeof body.password !== 'string' ||
-      body.password.length < 12 ||
+      body.password.length < 8 ||
       body.password.length > 128 ||
       body.password !== body.confirmPassword
     )
-      throw new Error('Enter matching passwords between 12 and 128 characters.');
+      throw new Error('Enter matching passwords between 8 and 128 characters.');
     if (member.auth_source === 'microsoft' && !member.password_setup_complete) {
       const claims = JSON.parse(
         Buffer.from(req.headers.authorization.slice(7).split('.')[1], 'base64url').toString(),

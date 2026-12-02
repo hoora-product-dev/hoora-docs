@@ -856,7 +856,7 @@ export function accessFeature({
   }
   function memberDialog() {
     dialog(
-      `<h2>Add person</h2><form><div class="field"><label for="member-name">Name</label><input id="member-name" name="name" required maxlength="100"></div><div class="field"><label for="member-email">Hoora email</label><input id="member-email" name="email" type="email" required placeholder="name@hoora.me"></div><div class="field"><label for="member-password">Temporary password</label><input id="member-password" name="password" type="password" autocomplete="new-password" minlength="12" required></div><div class="field"><label for="member-role">Organization role</label><select id="member-role" name="role">${ORG_ROLES.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></div><p class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="btn outline" data-close>Cancel</button><button type="submit" class="btn dark">Create login</button></div></form>`,
+      `<h2>Add person</h2><form><div class="field"><label for="member-name">Name</label><input id="member-name" name="name" required maxlength="100"></div><div class="field"><label for="member-email">Hoora email</label><input id="member-email" name="email" type="email" required placeholder="name@hoora.me"></div><div class="field"><label for="member-password">Temporary password</label><input id="member-password" name="password" type="password" autocomplete="new-password" minlength="8" required></div><div class="field"><label for="member-role">Organization role</label><select id="member-role" name="role">${ORG_ROLES.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></div><p class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="btn outline" data-close>Cancel</button><button type="submit" class="btn dark">Create login</button></div></form>`,
       async (form) => {
         await admin({ ...Object.fromEntries(form), action: 'create' });
         await refresh('Login created. Share the password securely.');
@@ -994,7 +994,7 @@ export function accessFeature({
     if (type === 'add-person') return memberDialog();
     if (type === 'reset-password')
       return dialog(
-        `<h2>Reset password</h2><form><div class="field"><label for="reset-password">New temporary password</label><input id="reset-password" name="password" type="password" minlength="12" autocomplete="new-password" required></div><p class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="btn outline" data-close>Cancel</button><button type="submit" class="btn dark">Reset password</button></div></form>`,
+        `<h2>Reset password</h2><form><div class="field"><label for="reset-password">New temporary password</label><input id="reset-password" name="password" type="password" minlength="8" autocomplete="new-password" required></div><p class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="btn outline" data-close>Cancel</button><button type="submit" class="btn dark">Reset password</button></div></form>`,
         async (form) => {
           await admin({
             action: 'password',
