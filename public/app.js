@@ -1,4 +1,6 @@
 import { icon } from './vendor/icons.js';
+import { enablePasswordToggles } from './ui/password-toggle.js';
+enablePasswordToggles();
 import { assistantAvatarMarkup } from './assistant-avatar.js';
 import { moods } from './vendor/assistant-moods.js';
 import { makerFeature } from './ui/maker.js';

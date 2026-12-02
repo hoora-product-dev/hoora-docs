@@ -2332,3 +2332,42 @@ html[data-theme] .release-editor .live-preview.markdown-body.markdown-body {
   line-height: 1.45;
   text-align: center;
 }
+
+/* Password boxes: an eye button inside the right edge shows or hides the password. */
+.password-field {
+  position: relative;
+  display: block;
+}
+.password-field > input {
+  width: 100%;
+  padding-right: 44px;
+}
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.password-toggle:hover,
+.password-toggle:focus-visible {
+  background: var(--raised);
+  color: var(--ink);
+}
+.password-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+/* Edge's own reveal button would sit beside ours. */
+.password-field > input::-ms-reveal {
+  display: none;
+}

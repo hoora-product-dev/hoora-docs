@@ -1,6 +1,8 @@
 import {
   createElement,
   Copy,
+  Eye,
+  EyeOff,
   Search,
   ArrowRight,
   ArrowLeft,
@@ -121,6 +123,8 @@ const nodes = {
   panelClose: PanelLeftClose,
   panelOpen: PanelLeftOpen,
   chat: MessageCircle,
+  eye: Eye,
+  eyeOff: EyeOff,
   chart: ChartColumn,
 };
 const cache = new Map();
