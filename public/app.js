@@ -9,7 +9,7 @@ import { createFileCache } from './file-cache.js';
 import { createSearchService, searchResultsPage, bindSearchPage } from './search.js';
 import { accountMenu, profilePage, settingsLinks } from './ui/account.js';
 import { documentActions, editorMenu, bindEditorMenus } from './ui/editor-actions.js';
-import { pwaFeature } from './pwa.js';
+import { pwaFeature, installedOnDevice, isPhone } from './pwa.js';
 import { sourcesFeature } from './sources.js';
 import { workspaceFeatures } from './workspace-features.js';
 import { routeHash, routeUrl, canonicalizeRoute, publishedRoute } from './router.js';
@@ -798,18 +798,9 @@ function header() {
   const native = route.startsWith('#/artifact/') || route.startsWith('#/preview/');
   const area = primaryArea();
   const signedIn = state.member && !auth && !native;
-  const primary = signedIn
-    ? `<nav class="topbar-nav" aria-label="Primary">${[
-        ['home', '#/home', 'Home'],
-        ['releases', '#/releases', 'Release notes'],
-        ['library', canEdit(state.member.role) ? '#/workspace' : '#/browse', 'Library'],
-      ]
-        .map(
-          ([key, href, label]) =>
-            `<a href="${href}" class="${area === key ? 'active' : ''}" ${area === key ? 'aria-current="page"' : ''}>${label}</a>`,
-        )
-        .join('')}</nav>`
-    : '';
+  // No Home / Release notes / Library links up here: the sidebar (computer) and the bottom tabs
+  // (phone) are the navigation, so screens without them (install, password setup) stay clean.
+  const primary = '';
   const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
   const unread = state.unreadNoticeCount;
   const bell = `<a class="iconbtn notification-bell" href="#/notifications" aria-label="Notifications${unread ? `, ${unread} unread` : ''}">${icon('bell')}${unread ? `<span class="notification-count" aria-hidden="true">${unread > 99 ? '99+' : unread}</span>` : ''}</a>`;
@@ -901,7 +892,7 @@ const maker = makerFeature({
   toast: (...args) => toast(...args),
   db: (...args) => db(...args),
   upload: uploadFeedbackScreenshot,
-  isInstalled: () => isStandaloneApp(),
+  isInstalled: () => installedOnDevice(),
 });
 /** A screenshot for a report: compressed to WebP, stored in the reporter's own folder. */
 async function uploadFeedbackScreenshot(file) {
@@ -1206,6 +1197,9 @@ function installPage() {
       : 'Continue with Microsoft'
     : 'Install Now';
   const primaryIcon = standalone ? (signedIn ? 'bell' : 'microsoft') : 'download';
+  // Already installed on this device: say so, never offer to install again.
+  if (!standalone && installedOnDevice())
+    return `<main id="main" class="install-page"><section class="install-card"><div class="install-mark-wrap"><img class="install-mark" src="/releases-icon-192.png" alt=""></div><h1>Hoora Releases is installed</h1><p class="install-lede">Open it from your ${isPhone() ? 'home screen' : 'Start menu, Dock or desktop'}. Release alerts arrive there.</p><a class="btn install-primary" href="#/home">Continue in Browser ${icon('arrow')}</a></section></main>`;
   return `<main id="main" class="install-page"><section class="install-card"><div class="install-mark-wrap"><img class="install-mark" src="/releases-icon-192.png" alt=""></div><h1>Hoora Releases</h1><p class="install-lede">Install on your phone or computer for faster access and a cleaner app experience.</p><button class="btn install-primary" type="button" data-action="${primaryAction}">${icon(primaryIcon)}${primaryLabel}</button><div class="install-divider"><span>OR</span></div><a class="btn install-browser" href="#/releases">Continue in Browser ${icon('arrow')}</a></section></main>`;
 }
 /**
@@ -1475,13 +1469,14 @@ async function render() {
   if (isStandaloneApp()) {
     const setupDone =
       state.member &&
-      localStorage.getItem(`hoora-pwa-onboarding:${state.member.id}`) === 'complete';
+      (!isPhone() ||
+        localStorage.getItem(`hoora-pwa-onboarding:${state.member.id}`) === 'complete');
     if (!state.member) {
       if (route !== 'login') {
         sessionStorage.setItem(
           'hoora-return-to',
           sharedDocumentTarget(routeHash()) ||
-            (localStorage.getItem('hoora-pwa-onboarding-complete') === 'true'
+            (!isPhone() || localStorage.getItem('hoora-pwa-onboarding-complete') === 'true'
               ? '#/home'
               : '#/app-welcome'),
         );
@@ -1492,7 +1487,7 @@ async function render() {
         sessionStorage.setItem(
           'hoora-return-to',
           sharedDocumentTarget(routeHash()) ||
-            (localStorage.getItem('hoora-pwa-onboarding-complete') === 'true'
+            (!isPhone() || localStorage.getItem('hoora-pwa-onboarding-complete') === 'true'
               ? '#/home'
               : '#/app-welcome'),
         );
@@ -2232,7 +2227,11 @@ document.addEventListener('click', (ev) => {
     busy(b, async () => {
       const accepted = await pwa.install();
       if (accepted) {
-        toast('Hoora Releases is being installed. Enable notifications next to receive updates.');
+        toast(
+          isPhone()
+            ? 'Hoora Releases is installed. Open it from your home screen.'
+            : 'Hoora Releases is installed. Open it from your Start menu, Dock or desktop.',
+        );
         setTimeout(() => {
           if (routeHash().split('?')[0] === '#/install') render();
         }, 600);

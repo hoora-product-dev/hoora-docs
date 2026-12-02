@@ -13,6 +13,20 @@ export function devicePlatform(
 }
 const isInstalled = () =>
   matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const INSTALLED = 'hoora-app-installed';
+/**
+ * The app is installed on this device: running as the app, installed from this browser, or
+ * reported by the browser (Chrome and Edge read the manifest's related_applications).
+ */
+export const installedOnDevice = () => {
+  try {
+    return isInstalled() || localStorage.getItem(INSTALLED) === 'true';
+  } catch {
+    return isInstalled();
+  }
+};
+/** Phones and tablets get the notification step after installing; computers go straight in. */
+export const isPhone = () => ['android', 'ios'].includes(devicePlatform());
 function deviceId() {
   let id = localStorage.getItem('hoora-device-id');
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id || '')) {
@@ -23,13 +37,33 @@ function deviceId() {
 }
 export function pwaFeature({ appApi, getToken, toast }) {
   let installPrompt;
+  const remember = (installed) => {
+    try {
+      if (installed) localStorage.setItem(INSTALLED, 'true');
+      else localStorage.removeItem(INSTALLED);
+    } catch {}
+  };
+  if (isInstalled()) remember(true);
+  // The browser can tell whether the app is already installed (e.g. installed earlier).
+  navigator
+    .getInstalledRelatedApps?.()
+    .then((apps) => {
+      if (apps?.length && !installedOnDevice()) {
+        remember(true);
+        window.dispatchEvent(new CustomEvent('hoora-app-installed'));
+      }
+    })
+    .catch(() => {});
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
+    // Offered again: the app is not installed (or was removed).
+    remember(false);
     installPrompt = event;
     document.querySelectorAll('[data-install-app]').forEach((b) => (b.hidden = false));
   });
   window.addEventListener('appinstalled', () => {
     installPrompt = null;
+    remember(true);
     window.dispatchEvent(new CustomEvent('hoora-app-installed'));
   });
   async function install() {
@@ -38,6 +72,7 @@ export function pwaFeature({ appApi, getToken, toast }) {
       installPrompt = null;
       await prompt.prompt();
       const choice = await prompt.userChoice;
+      if (choice?.outcome === 'accepted') remember(true);
       return choice?.outcome === 'accepted';
     }
     const ua = navigator.userAgent.toLowerCase();
