@@ -17,9 +17,13 @@ const output = new URL('../dist/', import.meta.url);
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await cp('public', 'dist', { recursive: true });
+// The browser reaches the database through this site (/sb, a Vercel rewrite in vercel.json),
+// never the supabase.co address directly: some Indian internet providers block that domain at
+// DNS level (seen again on 2026-12-02), which made the app look "offline" for everyone on them.
 await writeFile(
   'dist/config.js',
-  `export const config = ${JSON.stringify({ url, key, microsoftEnabled: process.env.MICROSOFT_SSO_ENABLED === 'true' })};\n`,
+  `export const config = ${JSON.stringify({ key, microsoftEnabled: process.env.MICROSOFT_SSO_ENABLED === 'true' })};\n` +
+    `config.url = location.origin + '/sb';\nconfig.directUrl = ${JSON.stringify(url)};\n`,
 );
 
 // Fingerprinted app code: the app and its stylesheet get names derived from their
