@@ -22,7 +22,7 @@ await cp('public', 'dist', { recursive: true });
 // DNS level (seen again on 2026-12-02), which made the app look "offline" for everyone on them.
 await writeFile(
   'dist/config.js',
-  `export const config = ${JSON.stringify({ key, microsoftEnabled: process.env.MICROSOFT_SSO_ENABLED === 'true' })};\n` +
+  `export const config = ${JSON.stringify({ key, microsoftEnabled: process.env.MICROSOFT_SSO_ENABLED === 'true', microsoftTenantId: process.env.MICROSOFT_TENANT_ID || '', microsoftClientId: process.env.MICROSOFT_CLIENT_ID || 'cd693900-72c2-4b55-bcca-1e03a4d2f48f' })};\n` +
     `config.url = location.origin + '/sb';\nconfig.directUrl = ${JSON.stringify(url)};\n`,
 );
 

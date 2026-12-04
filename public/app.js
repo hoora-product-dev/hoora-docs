@@ -10,6 +10,12 @@ import { createSearchService, searchResultsPage, bindSearchPage } from './search
 import { accountMenu, profilePage, settingsLinks } from './ui/account.js';
 import { documentActions, editorMenu, bindEditorMenus } from './ui/editor-actions.js';
 import { pwaFeature, installedOnDevice, isPhone } from './pwa.js';
+import {
+  directSignInAvailable,
+  startDirectSignIn,
+  isDirectReturn,
+  completeDirectSignIn,
+} from './microsoft-signin.js';
 import { sourcesFeature } from './sources.js';
 import { workspaceFeatures } from './workspace-features.js';
 import { routeHash, routeUrl, canonicalizeRoute, publishedRoute } from './router.js';
@@ -1955,11 +1961,24 @@ async function completeMicrosoftSignIn() {
   const params = new URLSearchParams(location.search);
   if (!params.has('code') && !params.has('error')) return;
   try {
-    if (params.has('error'))
-      throw new Error(params.get('error_description') || 'Microsoft sign-in was cancelled.');
-    const { data, error } = await (await oauth()).auth.exchangeCodeForSession(params.get('code'));
-    if (error) throw error;
-    const { provider_token, provider_refresh_token, ...session } = data.session;
+    let session, provider_token;
+    if (isDirectReturn(params)) {
+      // Signed in straight with Microsoft (works where supabase.co is blocked).
+      try {
+        ({ session, providerToken: provider_token } = await completeDirectSignIn(params, config));
+      } catch (error) {
+        // Next time, use the Supabase sign-in instead.
+        sessionStorage.setItem('hoora-ms-direct-failed', '1');
+        throw error;
+      }
+    } else {
+      if (params.has('error'))
+        throw new Error(params.get('error_description') || 'Microsoft sign-in was cancelled.');
+      const { data, error } = await (await oauth()).auth.exchangeCodeForSession(params.get('code'));
+      if (error) throw error;
+      ({ provider_token, ...session } = data.session);
+      delete session.provider_refresh_token;
+    }
     saveSession(session);
     const verified = await appApi('/api/sso', { providerToken: provider_token });
     if (verified.avatar && session.user?.id) {
@@ -1978,6 +1997,8 @@ async function completeMicrosoftSignIn() {
   }
 }
 async function startMicrosoftSignIn() {
+  if (directSignInAvailable(config) && !sessionStorage.getItem('hoora-ms-direct-failed'))
+    return startDirectSignIn(config);
   const { error } = await (
     await oauth()
   ).auth.signInWithOAuth({
