@@ -154,6 +154,29 @@ export function sendToChat(chat, activity) {
   );
 }
 
+/** Teams no longer knows a saved chat ("Conversation not found", e.g. after a reset). */
+export const chatLost = (error) =>
+  error?.status === 404 || /conversation\s*not\s*found/i.test(error?.message || '');
+
+/**
+ * Opens the person's one-to-one chat with Hoora Releases again (Bot Framework "create
+ * conversation", addressed by their Microsoft Entra object ID) and returns its new ID. Teams
+ * refuses (403) only when the app is not installed for the person.
+ */
+export async function reopenChat(chat) {
+  const data = await connector(`${serviceAddress(chat.service_url)}v3/conversations`, {
+    method: 'POST',
+    body: JSON.stringify({
+      bot: { id: `28:${process.env.TEAMS_BOT_ID}` },
+      members: [{ id: chat.user_id }],
+      channelData: { tenant: { id: chat.tenant_id || process.env.MICROSOFT_TENANT_ID } },
+      isGroup: false,
+    }),
+  });
+  if (!data?.id) throw fail(502, 'Teams did not open the chat.');
+  return data.id;
+}
+
 /** A release card as a Teams message, with the line Teams shows in its notification. */
 // alert: Teams also lists the message in the person's Activity feed (the bell), with a pop-up.
 export const cardMessage = (card, summary) => ({

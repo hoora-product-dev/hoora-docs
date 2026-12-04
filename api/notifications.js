@@ -13,6 +13,8 @@ import { waitUntil } from '@vercel/functions';
 import {
   botReady,
   cardMessage,
+  chatLost,
+  reopenChat,
   sendToChat,
   isWorkEmail,
   teamsEndpoint,
@@ -101,28 +103,43 @@ const patch = (call, path, body, headers) =>
 const activeChats = async (call, since) =>
   (
     await call(
-      `/rest/v1/docs_teams_chats?removed_at=is.null${since ? `&installed_at=lte.${encodeURIComponent(since)}` : ''}&select=user_id,email,conversation_id,service_url&order=user_id.asc`,
+      `/rest/v1/docs_teams_chats?removed_at=is.null${since ? `&installed_at=lte.${encodeURIComponent(since)}` : ''}&select=user_id,email,conversation_id,service_url,tenant_id&order=user_id.asc`,
     )
   ).filter((chat) => isWorkEmail(chat.email));
 
 // One message from Hoora Releases. Teams may ask to slow down; it is then tried once more.
-const deliver = (chat, card, summary) =>
+// If Teams has lost the person's chat, the chat is opened again, saved, and the message resent,
+// so a reset chat never stops release notes from arriving.
+const deliver = (chat, card, summary, call) =>
   sendToChat(chat, cardMessage(card, summary)).catch(async (error) => {
-    if (error.status !== 429) throw error;
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    return sendToChat(chat, cardMessage(card, summary));
+    if (error.status === 429) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      return sendToChat(chat, cardMessage(card, summary));
+    }
+    if (!chatLost(error)) throw error;
+    const conversationId = await reopenChat(chat);
+    const fresh = { ...chat, conversation_id: conversationId };
+    if (call)
+      await call(`/rest/v1/docs_teams_chats?user_id=eq.${encodeURIComponent(chat.user_id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          conversation_id: conversationId,
+          updated_at: new Date().toISOString(),
+        }),
+      });
+    return sendToChat(fresh, cardMessage(card, summary));
   });
 
 // Sends to each chat, eight at a time. after(count, missed) runs after every group of eight,
 // with the people it could not reach. Returns everyone it could not reach.
-async function deliverAll(chats, card, summary, after = async () => {}) {
+async function deliverAll(chats, card, summary, after = async () => {}, call = null) {
   const failed = [];
   for (let i = 0; i < chats.length; i += 8) {
     const group = chats.slice(i, i + 8);
     const missed = (
       await Promise.all(
         group.map((chat) =>
-          deliver(chat, card, summary).then(
+          deliver(chat, card, summary, call).then(
             () => null,
             (error) => {
               console.error('Teams send failed:', chat.email, error.message);
@@ -171,18 +188,24 @@ async function runSend(call, page) {
   let done = row.progress || 0,
     delivered = row.delivered || 0;
   const failedIds = [...(row.failed_ids || [])];
-  await deliverAll(chats.slice(done), card, email.subject, async (count, missed) => {
-    done += count;
-    delivered += count - missed.length;
-    failedIds.push(...missed);
-    await patch(call, sendRow(page.id), {
-      progress: done,
-      delivered,
-      failed: failedIds.length,
-      failed_ids: failedIds.length ? failedIds : null,
-      sending_since: new Date().toISOString(),
-    });
-  });
+  await deliverAll(
+    chats.slice(done),
+    card,
+    email.subject,
+    async (count, missed) => {
+      done += count;
+      delivered += count - missed.length;
+      failedIds.push(...missed);
+      await patch(call, sendRow(page.id), {
+        progress: done,
+        delivered,
+        failed: failedIds.length,
+        failed_ids: failedIds.length ? failedIds : null,
+        sending_since: new Date().toISOString(),
+      });
+    },
+    call,
+  );
   if (!delivered) {
     // Nothing reached Teams: the release can be sent again straight away.
     await patch(call, sendRow(page.id), {
@@ -250,7 +273,8 @@ export async function teamsDue(call) {
       mine.failed_ids.includes(chat.user_id),
     );
     const { email, card } = await releaseMessage(call, page);
-    const reached = chats.length - (await deliverAll(chats, card, email.subject)).length;
+    const reached =
+      chats.length - (await deliverAll(chats, card, email.subject, undefined, call)).length;
     // One retry only: whoever it still misses gets the next release.
     await patch(call, sendRow(page_id), {
       delivered: (mine.delivered || 0) + reached,
@@ -409,7 +433,13 @@ export default async function handler(req, res) {
         );
       try {
         if (mode === 'bot') {
-          const missed = await deliverAll(chats, testCard(card), `Test: ${email.subject}`);
+          const missed = await deliverAll(
+            chats,
+            testCard(card),
+            `Test: ${email.subject}`,
+            undefined,
+            call,
+          );
           if (missed.length) throw new Error('Teams did not accept the message.');
         } else await sendFromFlow(testCard(card));
         return res.status(200).json({ sent: 1, used: claim.used, limit: TEST_LIMIT });
