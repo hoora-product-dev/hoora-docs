@@ -232,6 +232,21 @@ async function runSend(call, page) {
   });
 }
 
+/** Claims a release's send to everyone, or explains why it cannot be sent now. */
+async function claimTeamsSend(call, page) {
+  const claim = await call('/rest/v1/rpc/docs_teams_claim', {
+    method: 'POST',
+    body: JSON.stringify({ target: page.id }),
+  });
+  if (!claim?.ok)
+    throw tooSoon(
+      claim?.sending
+        ? 'This release is being sent on Teams right now.'
+        : `Already sent on Teams${claim?.sent_by_name ? ' by ' + claim.sent_by_name.replace(/\s+/g, ' ') : ''} at ${when(claim?.sent_at)}. It can be sent again after ${when(claim?.next_at)}.`,
+    );
+  return claim;
+}
+
 const releaseById = async (call, id) =>
   (await call(`/rest/v1/docs_published?id=eq.${id}&select=*`))[0];
 
@@ -404,13 +419,38 @@ export default async function handler(req, res) {
       throw new Error('Choose a published release to announce.');
     if (b.action === 'teams-status')
       return res.status(200).json(await teamsStatus(call, member, page));
+    const mode = teamsMode();
+    if (b.action === 'teams-send' && mode === 'bot') {
+      const chats = await activeChats(call);
+      if (!chats.length) throw new Error('Nobody has Hoora Releases in Teams yet.');
+      // One successful send per release per 24 hours, whoever presses the button: claim the
+      // send first, so two people pressing at once cannot both send.
+      const claim = await claimTeamsSend(call, page);
+      const now = new Date().toISOString();
+      // Who it goes to is fixed now. The message (with its AI highlights) is built and sent in
+      // the background, so Send answers at once and the sender can close the page; the release
+      // page shows how far it got.
+      await patch(call, sendRow(page.id), {
+        sent_by: member.id,
+        sent_by_name: member.name || member.email || null,
+        started_at: now,
+        total: chats.length,
+        progress: 0,
+        delivered: 0,
+        failed: 0,
+        failed_ids: null,
+        retry_at: null,
+        sending_since: now,
+      });
+      inBackground(() => runSend(call, page));
+      return res.status(202).json({ sending: true, total: chats.length });
+    }
     // Local previews point images and links at the local site; everything else uses production.
     const host = String(req.headers?.host || '');
     const origin = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)
       ? 'http://' + host
       : 'https://release.hoora.in';
     const { email, card } = await releaseMessage(call, page, origin);
-    const mode = teamsMode();
     if ((b.action === 'teams-test' || b.action === 'teams-send') && !mode)
       throw new Error('Teams sending is not set up yet.');
 
@@ -453,40 +493,10 @@ export default async function handler(req, res) {
     }
 
     if (b.action === 'teams-send') {
-      const chats = mode === 'bot' ? await activeChats(call) : [];
-      if (mode === 'bot' && !chats.length)
-        throw new Error('Nobody has Hoora Releases in Teams yet.');
-      // One successful send per release per 24 hours, whoever presses the button: claim the
-      // send first, so two people pressing at once cannot both send.
-      const claim = await call('/rest/v1/rpc/docs_teams_claim', {
-        method: 'POST',
-        body: JSON.stringify({ target: page.id }),
-      });
-      if (!claim?.ok)
-        throw tooSoon(
-          claim?.sending
-            ? 'This release is being sent on Teams right now.'
-            : `Already sent on Teams${claim?.sent_by_name ? ' by ' + claim.sent_by_name.replace(/\s+/g, ' ') : ''} at ${when(claim?.sent_at)}. It can be sent again after ${when(claim?.next_at)}.`,
-        );
+      // The Teams workflow (one recipient): sent here, straight away.
+      await claimTeamsSend(call, page);
       const now = new Date().toISOString();
       const by = { sent_by: member.id, sent_by_name: member.name || member.email || null };
-      if (mode === 'bot') {
-        // Who it goes to is fixed now; the server sends in the background, so the sender can
-        // close the page. The page shows how far it got.
-        await patch(call, sendRow(page.id), {
-          ...by,
-          started_at: now,
-          total: chats.length,
-          progress: 0,
-          delivered: 0,
-          failed: 0,
-          failed_ids: null,
-          retry_at: null,
-          sending_since: now,
-        });
-        inBackground(() => runSend(call, page));
-        return res.status(202).json({ sending: true, total: chats.length });
-      }
       try {
         await sendFromFlow(card);
         await patch(call, sendRow(page.id), {
