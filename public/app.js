@@ -1939,7 +1939,12 @@ async function appApi(path, body, { readOnly = false, timeout = 60000 } = {}) {
     throw timedOut(error);
   });
   const data = await r.json().catch(() => ({}));
-  if (r.status === 401 && state.session) {
+  // Only a refused sign-in ends the session; a 401 about something else stays an error.
+  if (
+    r.status === 401 &&
+    state.session &&
+    /sign in|session|jwt|token|not authenticated/i.test(data.error || '')
+  ) {
     endSession();
     throw sessionEnded();
   }
