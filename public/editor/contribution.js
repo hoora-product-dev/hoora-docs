@@ -94,8 +94,21 @@ export function createContributionEditor({
     for (const id of include)
       if (id && !choices.some((choice) => choice.id === id))
         choices = [...choices, ...state.verticals.filter((vertical) => vertical.id === id)];
+    // "None": a note for the whole platform, with no section. Always available.
+    if (state.noSection) choices = [...choices, state.noSection];
     return choices;
   }
+  const findSection = (id) =>
+    state.verticals.find((item) => item.id === id) ||
+    (state.noSection?.id === id ? state.noSection : null);
+  /** The section picker for a new release: "None" is selected unless you choose a section. */
+  const sectionOptions = (choices) =>
+    choices
+      .map(
+        (item) =>
+          `<option value="${e(item.id)}" ${item === state.noSection ? 'selected' : ''}>${e(item === state.noSection ? 'None (no section)' : item.name)}</option>`,
+      )
+      .join('');
   const releaseLabel = (project, page) =>
     `${project?.name || 'Release'} v${String(page?.version || '').replace(/^v/i, '')}`;
 
@@ -113,7 +126,7 @@ export function createContributionEditor({
 
   function newRelease(projectId) {
     const choices = sections(projectId);
-    return `<div class="layout editor-layout release-editor-layout"><aside class="sidebar release-sidebar" aria-label="Release navigation"><div class="rail-label">New release</div></aside><main id="main" class="editor release-editor"><div class="editor-top"><nav class="breadcrumbs"><a href="#/releases">Release notes</a>${icon('chevron')}<span>New release</span></nav><div class="editor-top-actions"><button class="btn outline" type="submit" name="intent" value="draft" form="contribution-form">Save draft</button><button class="btn primary" type="submit" name="intent" value="publish" form="contribution-form">Publish</button></div></div><form id="contribution-form" data-release-id="" data-id="" data-revision="0"><div class="release-setup"><div class="field"><label for="release-project">Platform</label><select id="release-project" required>${options(state.projects, projectId, 'Choose a platform')}</select></div><div class="field"><label for="release-version">Version</label><input id="release-version" required maxlength="80" placeholder="5.12.0" inputmode="decimal" autocomplete="off"></div><div class="field"><label for="entry-vertical">Your section</label><select id="entry-vertical" name="vertical_id" required>${options(choices, '', 'Choose a section')}</select></div></div>${writing('', '')}</form></main></div>`;
+    return `<div class="layout editor-layout release-editor-layout"><aside class="sidebar release-sidebar" aria-label="Release navigation"><div class="rail-label">New release</div></aside><main id="main" class="editor release-editor"><div class="editor-top"><nav class="breadcrumbs"><a href="#/releases">Release notes</a>${icon('chevron')}<span>New release</span></nav><div class="editor-top-actions"><button class="btn outline" type="submit" name="intent" value="draft" form="contribution-form">Save draft</button><button class="btn primary" type="submit" name="intent" value="publish" form="contribution-form">Publish</button></div></div><form id="contribution-form" data-release-id="" data-id="" data-revision="0"><div class="release-setup"><div class="field"><label for="release-project">Platform</label><select id="release-project" required>${options(state.projects, projectId, 'Choose a platform')}</select></div><div class="field"><label for="release-version">Version</label><input id="release-version" required maxlength="80" placeholder="5.12.0" inputmode="decimal" autocomplete="off"></div><div class="field"><label for="entry-vertical">Your section</label><select id="entry-vertical" name="vertical_id" required>${sectionOptions(choices)}</select></div></div>${writing('', '')}</form></main></div>`;
   }
 
   function writing(body, sectionName) {
@@ -240,10 +253,8 @@ export function createContributionEditor({
     if (!form) return;
     form.noValidate = true;
     form.querySelector('#release-project')?.addEventListener('change', (event) => {
-      form.querySelector('#entry-vertical').innerHTML = options(
+      form.querySelector('#entry-vertical').innerHTML = sectionOptions(
         sections(event.target.value),
-        '',
-        'Choose a section',
       );
     });
     const root = form.querySelector('.entry-writing'),
@@ -328,7 +339,9 @@ export function createContributionEditor({
       }
     };
     const chosen = (field) =>
-      field?.value ? field.selectedOptions?.[0]?.textContent?.trim() || '' : '';
+      field?.value && field.value !== state.noSection?.id
+        ? field.selectedOptions?.[0]?.textContent?.trim() || ''
+        : '';
     formatButton?.addEventListener('click', async () => {
       if (beforeFormat !== null) {
         setNote(beforeFormat);
@@ -476,7 +489,7 @@ export function createContributionEditor({
           onPublished?.(releaseId);
         }
         await load();
-        const section = state.verticals.find((item) => item.id === verticalId);
+        const section = findSection(verticalId);
         const published = state.published.find((page) => page.id === releaseId);
         // Routes are canonicalised to paths, so assigning the hash always re-renders.
         location.hash =

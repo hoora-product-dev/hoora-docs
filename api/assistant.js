@@ -170,6 +170,10 @@ export default async function handler(req, res) {
     // Hoora Assist rewrites a section's notes into the one release-note format. Only people
     // who control release notes (admins and Product Team managers) can use it.
     if (body.action === 'format-release') return formatRelease(req, res, body);
+    // Signed-in staff only. A made-up token gets no further: the first search below runs as
+    // that token, and the database refuses it before any AI work starts.
+    if (!/^Bearer\s+\S+/.test(req.headers.authorization || ''))
+      return res.status(401).json({ error: 'Please sign in to use Hoora Assist.' });
     const question = String(body.question || '')
       .trim()
       .slice(0, 500);

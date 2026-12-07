@@ -409,7 +409,7 @@ const date = (s) =>
         year: 'numeric',
       })
     : '';
-const verticalName = (id) => state.verticals.find((v) => v.id === id)?.name || 'General';
+const verticalName = (id) => state.verticals.find((v) => v.id === id)?.name || '';
 function saveSession(session) {
   state.session = session;
   if (session) localStorage.setItem('hoora-session', JSON.stringify(session));
@@ -699,7 +699,10 @@ async function load() {
   types.forEach((t) => {
     names[t.key] = t.name;
   });
-  state.verticals = verticals;
+  // "None" is offered only in the release editor (a note with no section), never as a section
+  // to filter by, configure or file documents under.
+  state.noSection = verticals.find((v) => v.name === 'None') || null;
+  state.verticals = verticals.filter((v) => v !== state.noSection);
   state.published = published;
   state.aliases = aliases;
   Object.assign(state, next);
@@ -1971,6 +1974,12 @@ async function completeMicrosoftSignIn() {
         sessionStorage.setItem('hoora-ms-direct-failed', '1');
         throw error;
       }
+    } else if (params.has('state')) {
+      // Microsoft came back to us, but this browser no longer holds the sign-in it started
+      // (opened in another browser or app, or storage was cleared). Supabase's own return
+      // never carries "state", so this cannot be one of its sign-ins.
+      sessionStorage.setItem('hoora-ms-direct-failed', '1');
+      throw new Error('Sign-in was interrupted. Please click Continue with Microsoft again.');
     } else {
       if (params.has('error'))
         throw new Error(params.get('error_description') || 'Microsoft sign-in was cancelled.');
@@ -3055,7 +3064,13 @@ function releaseDocumentNew(p) {
   const configured = editable
     ? contributionEditor
         .sections(project.id)
-        .filter((section) => !allNotes.some((note) => note.vertical === section.name))
+        .filter(
+          (section) =>
+            section !== state.noSection &&
+            !allNotes.some(
+              (note) => note.vertical_id === section.id || note.vertical === section.name,
+            ),
+        )
     : [];
   const tabs =
     allNotes.length > 1
@@ -3072,7 +3087,7 @@ function releaseDocumentNew(p) {
     configured.length && !selectedSection
       ? `<section class="release-missing" aria-label="Sections without a note"><h2>Not in this release yet</h2>${configured.map((section) => `<a href="${editHref(section.name)}">${toneIcon(section.icon, section.color)}<span>${e(section.name)}</span><small>${icon('plus')}Add note</small></a>`).join('')}</section>`
       : '';
-  return `<div class="layout release-layout native-release-layout">${rail}<main id="main" class="native-release-reader"><div class="native-release-document"><header class="native-release-header"><h1 class="native-release-title"><span class="native-release-platform">${e(project.name)}</span>${versionSwitcher(project, p)}</h1><div class="native-release-meta"><div class="native-release-facts"><time datetime="${e(p.published_at)}">Released ${date(p.published_at)}</time></div><div class="native-release-actions"><button type="button" class="btn outline" data-action="copy-link">${icon('link')}Copy link</button></div></div></header>${tabs}<div class="native-release-body">${notes.length ? notes.map((note) => releaseSection(note, { heading: true, editHref: editable ? editHref(note.vertical) : '' })).join('') : `<div class="prose">${markdown(p.body)}</div>`}${missing}</div>${versionPagination(project, p)}${features.pageTools(p)}</div></main></div>`;
+  return `<div class="layout release-layout native-release-layout">${rail}<main id="main" class="native-release-reader"><div class="native-release-document"><header class="native-release-header"><h1 class="native-release-title"><span class="native-release-platform">${e(project.name)}</span>${versionSwitcher(project, p)}</h1><div class="native-release-meta"><div class="native-release-facts"><time datetime="${e(p.published_at)}">Released ${date(p.published_at)}</time></div><div class="native-release-actions"><button type="button" class="btn outline" data-action="copy-link">${icon('link')}Copy link</button></div></div></header>${tabs}<div class="native-release-body">${notes.length ? notes.map((note) => releaseSection(note, { heading: true, editHref: editable ? editHref(note.vertical || (note.vertical_id && note.vertical_id === state.noSection?.id ? 'None' : '')) : '' })).join('') : `<div class="prose">${markdown(p.body)}</div>`}${missing}</div>${versionPagination(project, p)}${features.pageTools(p)}</div></main></div>`;
 }
 
 function nativeArtifact(page, draft) {

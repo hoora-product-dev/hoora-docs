@@ -33,7 +33,7 @@ export async function startDirectSignIn(config) {
   const verifier = random(48);
   const state = random(24);
   const nonce = random(24);
-  sessionStorage.setItem(STORE, JSON.stringify({ state, verifier, nonce, at: Date.now() }));
+  localStorage.setItem(STORE, JSON.stringify({ state, verifier, nonce, at: Date.now() }));
   const query = new URLSearchParams({
     client_id: config.microsoftClientId,
     response_type: 'code',
@@ -56,7 +56,7 @@ export async function startDirectSignIn(config) {
 export function isDirectReturn(params) {
   if (!params.has('state') || !(params.has('code') || params.has('error'))) return false;
   try {
-    return JSON.parse(sessionStorage.getItem(STORE) || 'null')?.state === params.get('state');
+    return JSON.parse(localStorage.getItem(STORE) || 'null')?.state === params.get('state');
   } catch {
     return false;
   }
@@ -66,9 +66,9 @@ export function isDirectReturn(params) {
 export async function completeDirectSignIn(params, config) {
   let saved = null;
   try {
-    saved = JSON.parse(sessionStorage.getItem(STORE) || 'null');
+    saved = JSON.parse(localStorage.getItem(STORE) || 'null');
   } finally {
-    sessionStorage.removeItem(STORE);
+    localStorage.removeItem(STORE);
   }
   if (!saved || saved.state !== params.get('state') || Date.now() - saved.at > 15 * 60e3)
     throw new Error('That sign-in link has expired. Please sign in again.');

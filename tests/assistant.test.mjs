@@ -205,3 +205,13 @@ test('Quick lookups think lightly; questions that compare or explain think more'
   assert.equal(answerDepth('anyway, what shipped last week?').effort, 'low');
   assert.ok(answerDepth('Why?').maxTokens > answerDepth('When?').maxTokens);
 });
+
+test('Hoora Assist answers signed-in people only, before any search or AI work', async (t) => {
+  const generations = prepare(t);
+  for (const headers of [{}, { authorization: '' }, { authorization: 'Bearer ' }]) {
+    const res = response();
+    await handler({ method: 'POST', headers, body: { question: 'How do bookings work?' } }, res);
+    assert.equal(res.code, 401);
+  }
+  assert.equal(generations(), 0);
+});

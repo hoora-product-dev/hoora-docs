@@ -128,6 +128,8 @@ function world({
           ...release,
         },
       ]);
+    if (url.includes('/rpc/docs_teams_job_valid'))
+      return json(JSON.parse(options.body).token === JOB_TOKEN);
     if (url.includes('/rpc/docs_can_send_teams')) return json(allowed);
     if (url.includes('/rpc/docs_teams_test_claim')) {
       log.tests.push(JSON.parse(options.body));
@@ -341,10 +343,14 @@ async function send(action = 'teams-send') {
   await teamsBackground();
   return res;
 }
-// The hourly job, called by Supabase cron.
-async function due() {
+// The hourly job, called by Supabase cron with the token it reads from Vault.
+const JOB_TOKEN = 'f'.repeat(64);
+async function due(authorization = `Bearer ${JOB_TOKEN}`) {
   const res = response();
-  await notifications({ method: 'POST', query: { source: 'teams-due' }, headers: {} }, res);
+  await notifications(
+    { method: 'POST', query: { source: 'teams-due' }, headers: { authorization } },
+    res,
+  );
   await teamsBackground();
   return res;
 }
@@ -817,6 +823,20 @@ test('Guests outside Hoora are not registered, welcomed or sent release notes', 
     });
     await send();
     assert.equal(log.messages.length, 2, 'Only the two Hoora staff');
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('Only the scheduler can start the hourly Teams job', async () => {
+  const original = globalThis.fetch;
+  try {
+    for (const authorization of ['', 'Bearer ', 'Bearer ' + 'e'.repeat(64), 'f'.repeat(64)]) {
+      const log = world();
+      const res = await due(authorization);
+      assert.equal(res.code, 401, JSON.stringify(authorization));
+      assert.equal(log.messages.length, 0);
+    }
   } finally {
     globalThis.fetch = original;
   }

@@ -394,8 +394,19 @@ export default async function handler(req, res) {
   if (req.query?.source === 'teams-due') {
     res.setHeader('Cache-Control', 'no-store');
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+    // Only the database scheduler holds this token (Supabase Vault, see
+    // 202612070002_request_guards.sql); the database checks it.
+    const token = /^Bearer (\S+)$/.exec(String(req.headers?.authorization || ''))?.[1] || '';
+    const call = serverClient();
+    const valid =
+      token.length >= 32 &&
+      (await call('/rest/v1/rpc/docs_teams_job_valid', {
+        method: 'POST',
+        body: JSON.stringify({ token }),
+      }).catch(() => false));
+    if (valid !== true) return res.status(401).json({ error: 'Scheduled job only.' });
     if (!botReady()) return res.status(200).json({ ok: true, skipped: true });
-    inBackground(() => teamsDue(serverClient()));
+    inBackground(() => teamsDue(call));
     return res.status(202).json({ ok: true });
   }
   res.setHeader('Cache-Control', 'no-store');
