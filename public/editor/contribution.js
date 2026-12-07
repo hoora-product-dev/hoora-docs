@@ -164,6 +164,9 @@ export function createContributionEditor({
           (entry) => entry.vertical_id === item.id && entry.author_id === state.member.id,
         ),
       ) ||
+      // A platform without sections (the dashboards) starts on "None".
+      (!state.projectSections.some((s) => s.project_id === release.project_id && s.active) &&
+        state.noSection) ||
       choices[0];
     const entry = entries.find((item) => item.vertical_id === current.id);
     const status = sectionStatus(entry, published),
